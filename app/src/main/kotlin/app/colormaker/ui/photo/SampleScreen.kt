@@ -32,6 +32,7 @@ import app.colormaker.R
 import app.colormaker.engine.color.Srgb
 import app.colormaker.ui.components.BackTopBar
 import app.colormaker.ui.components.Swatch
+import app.colormaker.ui.components.colourName
 import kotlin.math.roundToInt
 
 @Composable
@@ -164,6 +165,7 @@ private fun ResultRow(color: Srgb, uncorrected: Srgb?, enabled: Boolean, onPicke
         Swatch(color, Modifier.size(56.dp))
         Column(Modifier.weight(1f)) {
             Text(color.toHex(), style = MaterialTheme.typography.titleMedium)
+            Text(colourName(color), style = MaterialTheme.typography.bodySmall)
             uncorrected?.let {
                 Text(
                     stringResource(R.string.sample_uncorrected, it.toHex()),

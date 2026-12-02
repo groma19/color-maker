@@ -16,6 +16,7 @@ import app.colormaker.engine.Ingredient
 import app.colormaker.engine.color.Srgb
 import app.colormaker.ui.home.HomeScreen
 import app.colormaker.ui.home.HomeViewModel
+import app.colormaker.ui.intro.IntroScreen
 import app.colormaker.ui.palette.PaintEditorScreen
 import app.colormaker.ui.palette.PaintEditorViewModel
 import app.colormaker.ui.palette.PaletteScreen
@@ -28,10 +29,15 @@ import app.colormaker.ui.recipe.RecipeScreen
 import app.colormaker.ui.recipe.RecipeViewModel
 import app.colormaker.ui.results.ResultsScreen
 import app.colormaker.ui.results.ResultsViewModel
+import app.colormaker.ui.saved.SavedRecipeScreen
+import app.colormaker.ui.saved.SavedRecipeViewModel
 import kotlinx.serialization.Serializable
 
 @Serializable
 private object HomeRoute
+
+@Serializable
+private object IntroRoute
 
 @Serializable
 private object PickTargetRoute
@@ -50,15 +56,20 @@ private data class SampleRoute(val photoUri: String? = null, val returnColour: B
 @Serializable
 private data class ResultsRoute(val targetArgb: Int)
 
+/** [savedRecipeId] 0 is a new recipe; otherwise saving updates that saved recipe. */
 @Serializable
 private data class RecipeRoute(
     val targetArgb: Int,
     val paletteId: Long,
     val paintIds: List<Long>,
     val parts: List<Float>,
+    val savedRecipeId: Long = 0,
 ) {
     fun ingredients() = paintIds.zip(parts) { id, parts -> Ingredient(id, parts.toDouble()) }
 }
+
+@Serializable
+private data class SavedRecipeRoute(val id: Long)
 
 @Serializable
 private data class PaletteRoute(val paletteId: Long)
@@ -73,12 +84,44 @@ private const val SAMPLED_COLOUR = "sampledColour"
 fun AppNavigation(container: AppContainer) {
     val navController = rememberNavController()
 
-    NavHost(navController, startDestination = HomeRoute) {
+    val start: Any = if (container.onboarding.introSeen) HomeRoute else IntroRoute
+
+    NavHost(navController, startDestination = start) {
+        composable<IntroRoute> {
+            IntroScreen(
+                onDone = {
+                    container.onboarding.markIntroSeen()
+                    if (!navController.popBackStack()) {
+                        navController.navigate(HomeRoute) { popUpTo<IntroRoute> { inclusive = true } }
+                    }
+                },
+            )
+        }
         composable<HomeRoute> {
             HomeScreen(
-                viewModel = viewModel { HomeViewModel(container.palettes) },
+                viewModel = viewModel { HomeViewModel(container.palettes, container.savedRecipes) },
                 onMatchColour = { navController.navigate(PickTargetRoute) },
                 onOpenPalette = { navController.navigate(PaletteRoute(it)) },
+                onOpenRecipe = { navController.navigate(SavedRecipeRoute(it)) },
+                onHowItWorks = { navController.navigate(IntroRoute) },
+            )
+        }
+        composable<SavedRecipeRoute> { entry ->
+            val route = entry.toRoute<SavedRecipeRoute>()
+            SavedRecipeScreen(
+                viewModel = viewModel { SavedRecipeViewModel(route.id, container.savedRecipes, container.palettes) },
+                onBack = navController::popBackStack,
+                onOpenInEditor = { recipe ->
+                    navController.navigate(
+                        RecipeRoute(
+                            targetArgb = recipe.target.toArgb(),
+                            paletteId = recipe.paletteId,
+                            paintIds = recipe.ingredients.map { it.paintId },
+                            parts = recipe.ingredients.map { it.parts.toFloat() },
+                            savedRecipeId = recipe.id,
+                        ),
+                    )
+                },
             )
         }
         composable<PickTargetRoute> {
@@ -148,6 +191,8 @@ fun AppNavigation(container: AppContainer) {
                         palettes = container.palettes,
                         solvers = container.solvers,
                         mixingSettings = container.mixingSettings,
+                        savedRecipes = container.savedRecipes,
+                        savedRecipeId = route.savedRecipeId.takeIf { it != 0L },
                     )
                 },
                 onBack = navController::popBackStack,

@@ -29,18 +29,6 @@ enum class DeltaETier(@param:StringRes val label: Int) {
 }
 
 @Composable
-fun DeltaELabel(deltaE: Double, modifier: Modifier = Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.End) {
-        Text(stringResource(DeltaETier.of(deltaE).label), style = MaterialTheme.typography.labelLarge)
-        Text(
-            stringResource(R.string.delta_e_value, deltaE),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
 fun DeltaELine(deltaE: Double, modifier: Modifier = Modifier) {
     Text(
         "${stringResource(DeltaETier.of(deltaE).label)} · ${stringResource(R.string.delta_e_value, deltaE)}",

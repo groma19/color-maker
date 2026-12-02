@@ -1,5 +1,6 @@
 package app.colormaker.ui.recipe
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,7 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -107,17 +108,19 @@ fun MediumNote(medium: Medium) {
 }
 
 @Composable
-private fun portionLabel(portion: Portion): String {
-    if (portion.tooSmall) return stringResource(R.string.amount_touch)
+private fun portionLabel(portion: Portion): String = portionText(LocalContext.current.resources, portion)
+
+fun portionText(resources: Resources, portion: Portion): String {
+    if (portion.tooSmall) return resources.getString(R.string.amount_touch)
     val value = formatAmount(portion.amount)
     return when (portion.unit) {
-        QuantityUnit.GRAMS -> stringResource(R.string.amount_grams, value)
-        QuantityUnit.DROPS -> pluralStringResource(R.plurals.amount_drops, portion.amount.toInt(), value)
+        QuantityUnit.GRAMS -> resources.getString(R.string.amount_grams, value)
+        QuantityUnit.DROPS -> resources.getQuantityString(R.plurals.amount_drops, portion.amount.toInt(), value)
         QuantityUnit.MILLILITRES ->
             if (portion.amount >= 1000) {
-                stringResource(R.string.amount_litres, formatAmount(portion.amount / 1000))
+                resources.getString(R.string.amount_litres, formatAmount(portion.amount / 1000))
             } else {
-                stringResource(R.string.amount_millilitres, value)
+                resources.getString(R.string.amount_millilitres, value)
             }
     }
 }

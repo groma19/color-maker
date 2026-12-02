@@ -40,6 +40,7 @@ import app.colormaker.engine.color.Srgb
 import app.colormaker.ui.components.BackTopBar
 import app.colormaker.ui.components.HexKeyboard
 import app.colormaker.ui.components.Swatch
+import app.colormaker.ui.components.colourName
 
 @Composable
 fun TargetPickerScreen(
@@ -130,6 +131,7 @@ private fun WheelPicker(onPicked: (Srgb) -> Unit) {
                     }
                 },
                 label = { Text(stringResource(R.string.picker_hex)) },
+                supportingText = { Text(colourName(color)) },
                 singleLine = true,
                 keyboardOptions = HexKeyboard,
                 modifier = Modifier.fillMaxWidth(),
@@ -142,7 +144,7 @@ private fun WheelPicker(onPicked: (Srgb) -> Unit) {
     }
 }
 
-private fun hsvToSrgb(hue: Float, saturation: Float, brightness: Float): Srgb =
+internal fun hsvToSrgb(hue: Float, saturation: Float, brightness: Float): Srgb =
     Srgb.fromArgb(AndroidColor.HSVToColor(floatArrayOf(hue, saturation, brightness)))
 
 private fun srgbToHsv(color: Srgb): FloatArray = FloatArray(3).also { AndroidColor.colorToHSV(color.toArgb(), it) }

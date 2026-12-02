@@ -41,6 +41,8 @@ class RecipeEditor(
 
     val allLocked: Boolean get() = draft.ingredients.all { it.locked }
 
+    val tips: List<MixingTip> get() = MixingTips.forRecipe(result.ingredients) { solver.mixer.mix(it).lab }
+
     fun setParts(paintId: Long, parts: Double) = edit { current ->
         val locked = current.keepTarget
         current.update(paintId) { it.copy(parts = parts.coerceAtLeast(MIN_PARTS), locked = it.locked || locked) }

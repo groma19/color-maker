@@ -135,14 +135,22 @@ Target ■ | Mix ■     ΔE 1.4 · Very close
 - Wall scale: the user enters the total volume needed (e.g. 2.5 l); the app gives ml per paint in 5 / 10 / 50 ml steps depending on the total.
 - Amounts always add up exactly to the total (largest-remainder rounding). A paint whose share is below one step is shown as "a touch", with advice to mix a bigger batch.
 - The chosen scale and totals are remembered between recipes.
-- Mixing tips shown with recipes, for example: "Add the dark/strong paint into the light one gradually; Phthalo Blue is very strong."
-- Medium note: e.g. "Acrylic dries darker. Test a small dab and let it dry."
+- Mixing tips shown with recipes: start with the paint that has the largest share; and, for any paint where adding 1 % of the mix more moves the colour by over ΔE00 1, "add it last, a little at a time". Strength is judged within the recipe rather than per paint, because a Basic paint's real strength is unknown until it has a tint sample.
+- Medium note: e.g. "Acrylic dries darker. Let a test dab dry before mixing a large batch."
 
 ### 4.6 Saving
 
-- Saved recipes with their target, palette, photo crop (if from a photo) and notes.
+- Saved recipes with their name, note, target, predicted mix and palette. Paint names and colours are copied into the recipe, so it stays readable after its palette changes; it can be reopened in the editor while the palette still has all its paints, and saving it again updates it.
 - Saved palettes and paints.
-- Share a recipe as text or an image card.
+- Share a recipe as text: target (hex and colour name), palette, parts, batch amounts if chosen, predicted match. An image card is a later option.
+
+### 4.7 Accessibility and first run
+
+- Swatches are described in plain words ("dark muted green, #3A4A38") from CIELAB lightness, chroma and hue; the names are also shown next to hex values, which helps colour-blind artists.
+- The colour wheel has a spoken state and screen-reader actions (turn hue, change saturation); the hex field is a full alternative.
+- Every per-paint control names its paint ("Lock amount of Cadmium Red").
+- Layouts are checked at 1.5× font scale.
+- A four-page introduction on first launch, reachable again from "How it works".
 
 ## 5. Screens and navigation
 
@@ -272,8 +280,8 @@ More modules are added only if `:app` grows enough to need them.
 ```
 Palette(id, name, medium, whitePaintId)
 Paint(id, paletteId, name, pigmentCode?, masstoneRgb, tintRgb?, tintRatio?, source: Starter|Photo|Manual)
-Recipe(id, paletteId, targetRgb, targetSource, scale, totalVolume?, note, createdAt)
-RecipeItem(recipeId, paintId, parts, locked)
+Recipe(id, name, note, targetRgb, mixRgb, paletteId, paletteName, medium, deltaE, createdAt)
+RecipeItem(recipeId, position, paintId, paintName, paintRgb, parts)
 ```
 
 Optical data (K, S curves) is derived from samples and cached, not stored as the source of truth. This way, engine improvements apply to existing paints automatically.

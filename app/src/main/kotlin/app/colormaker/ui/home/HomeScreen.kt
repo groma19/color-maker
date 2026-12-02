@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
@@ -28,18 +29,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.colormaker.R
 import app.colormaker.data.PaletteInfo
+import app.colormaker.data.SavedRecipe
 import app.colormaker.engine.mixing.Medium
 import app.colormaker.ui.components.PaintDot
+import app.colormaker.ui.components.SplitSwatch
+import app.colormaker.ui.components.formatParts
 import app.colormaker.ui.components.mediumLabel
 import app.colormaker.ui.palette.PaletteDialog
 
 @Composable
-fun HomeScreen(viewModel: HomeViewModel, onMatchColour: () -> Unit, onOpenPalette: (Long) -> Unit) {
+fun HomeScreen(
+    viewModel: HomeViewModel,
+    onMatchColour: () -> Unit,
+    onOpenPalette: (Long) -> Unit,
+    onOpenRecipe: (Long) -> Unit,
+    onHowItWorks: () -> Unit,
+) {
     val palettes by viewModel.palettes.collectAsStateWithLifecycle()
+    val recipes by viewModel.recipes.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
     val own = palettes.orEmpty().filter { !it.isStarter }
     val starters = palettes.orEmpty().filter { it.isStarter }
@@ -51,11 +63,14 @@ fun HomeScreen(viewModel: HomeViewModel, onMatchColour: () -> Unit, onOpenPalett
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Text(
-                    stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+                    )
+                    TextButton(onClick = onHowItWorks) { Text(stringResource(R.string.home_how_it_works)) }
+                }
             }
             item {
                 ElevatedCard(onClick = onMatchColour, modifier = Modifier.fillMaxWidth()) {
@@ -64,6 +79,16 @@ fun HomeScreen(viewModel: HomeViewModel, onMatchColour: () -> Unit, onOpenPalett
                         Text(stringResource(R.string.home_match_colour_hint), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
+            }
+            if (recipes.isNotEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.home_saved_recipes),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+                items(recipes, key = { "recipe-${it.id}" }) { SavedRecipeCard(it, onClick = { onOpenRecipe(it.id) }) }
             }
             item {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -87,7 +112,7 @@ fun HomeScreen(viewModel: HomeViewModel, onMatchColour: () -> Unit, onOpenPalett
                     )
                 }
             }
-            items(own, key = { it.id }) { PaletteCard(it, onClick = { onOpenPalette(it.id) }) }
+            items(own, key = { "palette-${it.id}" }) { PaletteCard(it, onClick = { onOpenPalette(it.id) }) }
             item {
                 Text(
                     stringResource(R.string.home_starter_palettes),
@@ -95,7 +120,7 @@ fun HomeScreen(viewModel: HomeViewModel, onMatchColour: () -> Unit, onOpenPalett
                     modifier = Modifier.padding(top = 12.dp),
                 )
             }
-            items(starters, key = { it.id }) { PaletteCard(it, onClick = { onOpenPalette(it.id) }) }
+            items(starters, key = { "palette-${it.id}" }) { PaletteCard(it, onClick = { onOpenPalette(it.id) }) }
         }
     }
 
@@ -111,6 +136,25 @@ fun HomeScreen(viewModel: HomeViewModel, onMatchColour: () -> Unit, onOpenPalett
                 viewModel.createPalette(name, checkNotNull(medium), onOpenPalette)
             },
         )
+    }
+}
+
+@Composable
+private fun SavedRecipeCard(recipe: SavedRecipe, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            SplitSwatch(recipe.target, recipe.mix, Modifier.size(56.dp))
+            Column(Modifier.weight(1f).padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(recipe.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    recipe.ingredients.joinToString(" · ") { "${formatParts(it.parts)} ${it.paintName}" },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 

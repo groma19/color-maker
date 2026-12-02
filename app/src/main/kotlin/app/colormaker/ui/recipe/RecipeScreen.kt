@@ -1,5 +1,6 @@
 package app.colormaker.ui.recipe
 
+import android.content.res.Resources
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,9 +38,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -45,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.colormaker.R
+import app.colormaker.data.MixingAmount
 import app.colormaker.engine.Paint
 import app.colormaker.ui.components.BackTopBar
 import app.colormaker.ui.components.DeltaETier
@@ -52,13 +58,20 @@ import app.colormaker.ui.components.PaintDot
 import app.colormaker.ui.components.SplitSwatch
 import app.colormaker.ui.components.formatParts
 import app.colormaker.ui.components.partsLabel
+import kotlinx.coroutines.launch
 
 @Composable
 fun RecipeScreen(viewModel: RecipeViewModel, onBack: () -> Unit) {
     val loaded by viewModel.state.collectAsStateWithLifecycle()
     val state = loaded ?: return
+    val amount by viewModel.amount.collectAsStateWithLifecycle()
     var paintChoice by remember { mutableStateOf<PaintChoice?>(null) }
     var partsEditing by remember { mutableStateOf<EditableIngredient?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val savedMessage = stringResource(R.string.recipe_saved)
 
     Scaffold(
         topBar = {
@@ -69,8 +82,15 @@ fun RecipeScreen(viewModel: RecipeViewModel, onBack: () -> Unit) {
                 IconButton(onClick = viewModel::redo, enabled = state.canRedo) {
                     Icon(painterResource(R.drawable.ic_redo), stringResource(R.string.recipe_redo))
                 }
+                IconButton(onClick = { saving = true }) {
+                    Icon(painterResource(R.drawable.ic_bookmark), stringResource(R.string.recipe_save))
+                }
+                IconButton(onClick = { context.shareRecipe(state.toShareable(amount, context.resources)) }) {
+                    Icon(painterResource(R.drawable.ic_share), stringResource(R.string.recipe_share))
+                }
             }
         },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(
             Modifier
@@ -117,7 +137,8 @@ fun RecipeScreen(viewModel: RecipeViewModel, onBack: () -> Unit) {
                 }
             }
 
-            val amount by viewModel.amount.collectAsStateWithLifecycle()
+            TipsCard(state.tips, state.draft.ingredients)
+
             AmountCard(amount, state.draft.ingredients, viewModel::setAmount)
 
             MediumNote(state.medium)
@@ -127,6 +148,18 @@ fun RecipeScreen(viewModel: RecipeViewModel, onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+
+    if (saving) {
+        SaveDialog(
+            initialName = state.saved?.name ?: stringResource(R.string.save_default_name, state.target.toHex()),
+            initialNote = state.saved?.note.orEmpty(),
+            onDismiss = { saving = false },
+            onSave = { name, note ->
+                saving = false
+                viewModel.save(name, note) { scope.launch { snackbar.showSnackbar(savedMessage) } }
+            },
+        )
     }
 
     paintChoice?.let { choice ->
@@ -226,7 +259,7 @@ private fun IngredientRow(
             Column(Modifier.weight(1f)) {
                 Text(ingredient.paint.name, style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    stringResource(R.string.recipe_share, share * 100),
+                    stringResource(R.string.recipe_share_of_mix, share * 100),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -234,10 +267,10 @@ private fun IngredientRow(
             IconToggleButton(checked = ingredient.locked, onCheckedChange = { onToggleLock() }) {
                 Icon(
                     painterResource(if (ingredient.locked) R.drawable.ic_lock else R.drawable.ic_lock_open),
-                    stringResource(if (ingredient.locked) R.string.recipe_unlock else R.string.recipe_lock),
+                    stringResource(if (ingredient.locked) R.string.recipe_unlock else R.string.recipe_lock, ingredient.paint.name),
                 )
             }
-            RowMenu(canSwap = canSwap, canRemove = canRemove, onSwap = onSwap, onRemove = onRemove)
+            RowMenu(ingredient.paint.name, canSwap = canSwap, canRemove = canRemove, onSwap = onSwap, onRemove = onRemove)
         }
         Row(Modifier.padding(start = 32.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onDecrease, enabled = ingredient.parts > 0.5) {
@@ -260,11 +293,11 @@ private fun IngredientRow(
 }
 
 @Composable
-private fun RowMenu(canSwap: Boolean, canRemove: Boolean, onSwap: () -> Unit, onRemove: () -> Unit) {
+private fun RowMenu(paintName: String, canSwap: Boolean, canRemove: Boolean, onSwap: () -> Unit, onRemove: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.recipe_more))
+            Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.recipe_more_for, paintName))
         }
         RowMenuItems(expanded, canSwap, canRemove, onDismiss = { expanded = false }, onSwap, onRemove)
     }
@@ -350,5 +383,52 @@ private fun PartsDialog(ingredient: EditableIngredient, onDismiss: () -> Unit, o
             TextButton(onClick = { parsed?.let(onConfirm) }, enabled = parsed != null) { Text(stringResource(R.string.ok)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun SaveDialog(initialName: String, initialNote: String, onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
+    var name by remember { mutableStateOf(initialName) }
+    var note by remember { mutableStateOf(initialNote) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.save_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.save_dialog_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text(stringResource(R.string.save_dialog_note)) },
+                    placeholder = { Text(stringResource(R.string.save_dialog_note_hint)) },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(name, note) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+private fun RecipeState.toShareable(amount: MixingAmount, resources: Resources): ShareableRecipe {
+    val ingredients = draft.ingredients
+    val portions = Quantities.portions(ingredients.map { it.parts }, amount)
+    return ShareableRecipe(
+        name = saved?.name,
+        target = target,
+        deltaE = result.deltaE,
+        paletteName = paletteName,
+        medium = medium,
+        ingredients = ingredients.map { it.paint.name to it.parts },
+        amounts = portions?.zip(ingredients) { portion, ingredient -> "${portionText(resources, portion)} ${ingredient.paint.name}" },
     )
 }

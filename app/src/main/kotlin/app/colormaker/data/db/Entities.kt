@@ -43,3 +43,48 @@ data class PaletteWithPaints(
     @Relation(parentColumn = "id", entityColumn = "paletteId")
     val paints: List<PaintEntity>,
 )
+
+/**
+ * A saved recipe. Paint names and colours are copied in, so it stays readable after its palette
+ * is edited or deleted.
+ */
+@Entity(tableName = "recipes")
+data class RecipeEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val note: String,
+    val targetArgb: Int,
+    val mixArgb: Int,
+    val paletteId: Long,
+    val paletteName: String,
+    val medium: String,
+    val deltaE: Double,
+    val createdAt: Long,
+)
+
+@Entity(
+    tableName = "recipe_items",
+    primaryKeys = ["recipeId", "position"],
+    foreignKeys = [
+        ForeignKey(
+            entity = RecipeEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["recipeId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+data class RecipeItemEntity(
+    val recipeId: Long,
+    val position: Int,
+    val paintId: Long,
+    val paintName: String,
+    val paintArgb: Int,
+    val parts: Double,
+)
+
+data class RecipeWithItems(
+    @Embedded val recipe: RecipeEntity,
+    @Relation(parentColumn = "id", entityColumn = "recipeId")
+    val items: List<RecipeItemEntity>,
+)

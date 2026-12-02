@@ -19,7 +19,7 @@ import kotlin.math.floor
 import kotlin.math.ln
 
 class RecipeSolver(
-    private val mixer: PaintMixer,
+    val mixer: PaintMixer,
     private val settings: SolverSettings = SolverSettings(),
 ) {
 
