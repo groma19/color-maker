@@ -1,0 +1,308 @@
+# Color Maker: Design Document
+
+Status: draft v1 · 2026-12-02
+
+## 1. Overview
+
+Color Maker is a free, open-source (MIT) Android app for painters. The user picks a **target colour**, from a colour wheel or from a photo, and the app tells them **which of their own paints to mix, and in what proportions**, to get that colour. Recipes can be edited interactively: the user sees what an edited mix produces, or lets the app re-balance the other paints to keep hitting the target.
+
+### Goals
+
+- Accurate, physically based paint-mixing predictions (subtractive, pigment-like), not RGB averaging.
+- Works with the paints the user really owns, captured with the phone camera.
+- Practical output: simple ratios a painter can measure, plus quantities for large batches.
+- Honest about uncertainty: always show how close a recipe gets and when a target is out of reach.
+- Fully offline. No accounts, no tracking, no ads.
+
+### Non-goals (for now)
+
+- Matching commercial wall-paint brand catalogues (their data is usually not freely redistributable).
+- Digital/additive colour mixing (light, screens).
+- iOS or desktop versions.
+
+## 2. Users and media
+
+Users are artists: easel painters and mural / wall painters.
+
+**Medium** (binder) is chosen per palette:
+
+| Medium | Notes |
+|---|---|
+| Acrylic | Dries noticeably darker than when wet |
+| Oil | Small shift on drying; slow drying, so mixing on the palette is easy |
+| Egg tempera | Dries lighter and more matte; mixes are usually built in thin layers |
+
+Paints of different media are never combined in one recipe.
+
+**Scale** is chosen per recipe and only affects how amounts are presented:
+
+| Scale | Units | Typical use |
+|---|---|---|
+| Easel | parts, drops, grams | small batches on a palette |
+| Wall | ml / litres for a chosen total volume | murals, large surfaces |
+
+## 3. Core concepts
+
+| Concept | Meaning |
+|---|---|
+| **Paint** | One real paint the user owns: name, medium, optional pigment code (e.g. PB29), colour samples, derived optical data |
+| **Palette** | A named set of paints of one medium (e.g. "My oils", "Mural acrylics") |
+| **Target** | The colour the user wants to reach, plus where it came from (wheel or photo) |
+| **Recipe** | A list of (paint, amount) pairs, its predicted colour and its distance to the target |
+| **ΔE** | Perceptual colour difference (CIEDE2000). Used for every "how close" figure |
+
+ΔE is shown to users through plain-language tiers:
+
+| ΔE | Label |
+|---|---|
+| < 1 | Indistinguishable |
+| 1 – 2 | Very close |
+| 2 – 5 | Close, visible side by side |
+| 5 – 10 | Noticeably different |
+| > 10 | Different colour |
+
+## 4. Features
+
+### 4.1 Picking a target colour
+
+**Colour wheel**
+- HSV wheel with a separate brightness slider.
+- Hex and RGB input fields.
+- Recently used colours.
+
+**Photo**
+- Take a picture in-app (CameraX) or pick one from the gallery.
+- Sample mode selector:
+  - **Average area:** adjustable radius; uses the **median** of the area so glossy highlights, dust and canvas texture are ignored.
+  - **Exact pixel:** pinch-zoom plus a magnifier loupe shown above the finger, with a crosshair and visible pixel grid.
+- Lighting handling (see section 7):
+  - In-app capture locks auto-exposure and auto-white-balance.
+  - Optional white reference: the user taps a white area (ideally a swatch of their white paint) and the image is normalised to it.
+
+### 4.2 Palettes and paints
+
+- Starter palettes with generic pigments per medium (e.g. Titanium White, Ivory Black, Ultramarine Blue, Phthalo Blue, Cadmium Yellow, Cadmium Red, Alizarin Crimson, Yellow Ochre, Burnt Sienna, Burnt Umber). These are marked **approximate**, since real brands differ.
+- Users create their own palettes and add paints:
+  1. Name, medium, optional pigment code.
+  2. **Masstone sample:** photograph a thick, opaque swatch of the paint straight from the tube.
+  3. **Tint sample (recommended):** photograph a mix of the paint with the palette's white at a fixed ratio. The default is 1 part paint to 10 parts white, and the ratio is editable.
+  4. A white reference in each capture is strongly recommended; the app guides the user to include it.
+- Accuracy badge per paint: **Basic** (masstone only) or **Calibrated** (masstone + tint).
+- Each palette has one designated **white**. Calibration depends on it.
+- A paint can also be entered manually by hex value (Basic accuracy).
+
+### 4.3 Finding recipes
+
+Inputs: target, palette, **maximum number of paints N** (1–5, default 3), scale.
+
+Output: ranked recipes, grouped by paint count. Each recipe shows:
+- Target and predicted colour side by side (split swatch).
+- Paints with amounts as **rounded practical ratios** (e.g. 1 : 3 : ½), plus the exact ratio on demand.
+- ΔE and its tier label, for both the rounded and the exact recipe.
+- "Closest achievable" banner when even the best recipe has ΔE > 5, with a hint about what kind of paint is missing (e.g. "your palette has no vivid violet").
+
+Ranking prefers **fewer paints** when the accuracy difference is small: fewer pigments means cleaner, less muddy mixes and an easier mix.
+
+### 4.4 Editing a recipe
+
+One recipe screen with a single toggle:
+
+```
+Target ■ | Mix ■     ΔE 1.4 · Very close
+[✓] Keep target colour
+──────────────────────────────────────────────
+🔒 Cadmium Red        ████░░░░░░   2 parts
+   Titanium White     ██████░░░░   3 parts
+   Burnt Umber        █░░░░░░░░░   ½ part
+[+ Add paint]   [⇄ Swap]   [Exact / Rounded]
+```
+
+- **Keep target colour: off (free play).** Any change (amount, adding/removing or swapping a paint) immediately updates the predicted colour and its ΔE to the target.
+- **Keep target colour: on (re-balance).** When the user changes one paint's amount, that paint is locked automatically and the remaining unlocked paints are re-optimised to hit the target again. Paints can be locked/unlocked manually with 🔒. Swapping a paint re-optimises the unlocked amounts.
+- If all paints are locked, the toggle behaves like free play and says so.
+- Undo/redo for edits.
+
+### 4.5 Amounts and quantities
+
+- Easel scale: parts (default), with optional conversion to drops or grams.
+- Wall scale: the user enters the total volume needed (e.g. 2.5 l); the app gives ml per paint, rounded to sensible steps.
+- Mixing tips shown with recipes, for example: "Add the dark/strong paint into the light one gradually; Phthalo Blue is very strong."
+- Medium note: e.g. "Acrylic dries darker. Test a small dab and let it dry."
+
+### 4.6 Saving
+
+- Saved recipes with their target, palette, photo crop (if from a photo) and notes.
+- Saved palettes and paints.
+- Share a recipe as text or an image card.
+
+## 5. Screens and navigation
+
+```
+Home
+ ├─ New match ─► Target picker (Wheel | Photo)
+ │                 └─► Match setup (palette, max paints, scale)
+ │                       └─► Results ─► Recipe editor
+ ├─ Palettes ─► Palette editor ─► Add / edit paint (capture masstone, tint)
+ ├─ Saved recipes ─► Recipe editor
+ └─ Settings (default medium, units, ΔE display, about/licences)
+```
+
+Single activity, Jetpack Compose, Material 3, Navigation Compose. Light and dark themes. Swatches are always drawn on a neutral grey surround, so the surrounding UI colour doesn't bias perception.
+
+## 6. Colour engine
+
+A pure Kotlin module with no Android dependencies, fully unit-tested. It is the heart of the app.
+
+### 6.1 Colour spaces
+
+- sRGB ⇄ linear RGB ⇄ CIE XYZ (D65) ⇄ CIELAB.
+- OKLab for fast, approximate distance during search.
+- CIEDE2000 for all user-facing ΔE values and final ranking.
+
+### 6.2 Spectral representation
+
+Pigments mix per wavelength, not per RGB channel, so paints are modelled spectrally:
+
+- Reflectance sampled at 10 nm steps from 380 to 730 nm (36 bands).
+- **RGB → reflectance upsampling:** a smooth, bounded reflectance curve is computed for each sampled colour from a fixed set of basis curves, in the manner of spectral.js (MIT). The result is cached per paint.
+- **Reflectance → colour:** integrate against the CIE 1931 2° observer and the D65 illuminant to get XYZ.
+
+Limitation: a camera captures three values, not a full spectrum, so two different pigments that look identical in RGB will get the same curve (metamerism). The tint calibration reduces this problem but cannot remove it.
+
+### 6.3 Mixing model: two-constant Kubelka–Munk
+
+Each paint has an absorption curve K(λ) and a scattering curve S(λ). For a mix with volume fractions cᵢ:
+
+```
+K_mix(λ) = Σ cᵢ·Kᵢ(λ)
+S_mix(λ) = Σ cᵢ·Sᵢ(λ)
+q = K_mix / S_mix
+R(λ) = 1 + q − √(q² + 2q)
+```
+
+A Saunderson correction accounts for light reflected at the paint surface, so predicted colours aren't too saturated or too dark. Its coefficients are a per-medium setting (gloss oil differs from matte tempera).
+
+### 6.4 Deriving K and S from photos
+
+All values are per wavelength. From reflectance R, the ratio is `q(R) = (1 − R)² / (2R)`.
+
+- **White paint** (palette reference): S_w = 1 by definition, K_w = q(R_white).
+- **Basic paint** (masstone only): K_p / S_p = q(R_masstone). S_p is assumed to be 1. This gives reasonable hue predictions but cannot capture tinting strength.
+- **Calibrated paint** (masstone + tint at paint fraction c):
+
+  ```
+  q_m = q(R_masstone),  q_t = q(R_tint)
+  S_p = (1 − c)·(K_w − q_t·S_w) / (c·(q_t − q_m))
+  K_p = q_m·S_p
+  ```
+
+  The result is smoothed and clamped to stay physically valid. If the data is inconsistent (e.g. a bad photo), the paint falls back to Basic and the user is told why.
+
+### 6.5 Solver
+
+**Search** (find recipes from scratch):
+1. Enumerate paint combinations of size 1..N from the palette.
+2. Prune with a cheap coarse pass in OKLab: evaluate each combination on a coarse ratio grid and keep the most promising combinations.
+3. Refine the survivors with Nelder–Mead on the ratio simplex (softmax parameterisation keeps ratios positive and summing to 1), minimising CIEDE2000.
+4. Drop recipes where a paint's share falls below a threshold (that paint isn't really needed), de-duplicate, and rank by ΔE with a penalty per extra paint.
+
+The search runs on a background dispatcher and streams results, so the best recipes appear quickly and the list improves as the search continues.
+
+**Re-balance** (keep-target editing): the same refinement, but only over unlocked paints, with locked paints' amounts fixed in parts. Since a mix depends only on proportions, unlocked amounts are free non-negative values. This is a small problem (≤ 4 variables) and runs within a frame.
+
+**Rounding:** search integer part vectors near the exact solution (total parts up to a limit, default 12, with halves allowed) and pick the one with the lowest ΔE. Both ΔE values are reported.
+
+Performance target: full search for a 30-paint palette with N = 4 in under 1 s on a mid-range phone.
+
+## 7. Camera and lighting pipeline
+
+1. **Capture:** CameraX with AE and AWB locked once the user starts a capture session (via Camera2 interop). Gallery images are used as-is.
+2. **Decode:** sRGB → linear RGB. Images with an embedded colour profile are converted to sRGB first.
+3. **Sample:** median of the area or exact pixel, in linear RGB.
+4. **Normalise (optional):** if a white reference is marked, apply a von Kries / Bradford chromatic adaptation that maps the reference to the palette white's known colour (or to a neutral white if none is known yet).
+5. Result: a colour comparable across photos taken under different lighting.
+
+Recommended workflow shown to users, in order of reliability:
+1. Target and paint swatches in the same photo.
+2. A white reference (the palette's white paint) in every photo.
+3. Separate photos with no reference (works, but the app warns about accuracy).
+
+Stretch goals: RAW (DNG) capture on supported phones; colour-checker card support.
+
+## 8. Architecture
+
+### Modules
+
+| Module | Contents | Depends on |
+|---|---|---|
+| `:engine` | Colour spaces, spectral data, Kubelka–Munk, calibration, solver, rounding | nothing (pure Kotlin/JVM) |
+| `:app` | Compose UI, ViewModels, CameraX, Room persistence, image sampling | `:engine` |
+
+More modules are added only if `:app` grows enough to need them.
+
+### Stack
+
+- Kotlin, Gradle with Kotlin DSL and a version catalog.
+- Jetpack Compose, Material 3, Navigation Compose.
+- ViewModel with immutable UI state in `StateFlow`; unidirectional data flow.
+- Coroutines for solver and image work.
+- CameraX for capture; Photo Picker for the gallery.
+- Room for palettes, paints, recipes.
+- Manual dependency injection through a small app container. No DI framework, to keep the code easy to follow.
+- minSdk 26, target the latest stable SDK.
+
+### Code style
+
+- Readable, small, well-named functions and types; comments only where the code can't explain itself (e.g. the physics formulas).
+- The engine API uses domain types (`Reflectance`, `Paint`, `Recipe`), not raw arrays, at its boundary.
+
+### Data model (persistence)
+
+```
+Palette(id, name, medium, whitePaintId)
+Paint(id, paletteId, name, pigmentCode?, masstoneRgb, tintRgb?, tintRatio?, source: Starter|Photo|Manual)
+Recipe(id, paletteId, targetRgb, targetSource, scale, totalVolume?, note, createdAt)
+RecipeItem(recipeId, paintId, parts, locked)
+```
+
+Optical data (K, S curves) is derived from samples and cached, not stored as the source of truth. This way, engine improvements apply to existing paints automatically.
+
+## 9. Testing and validation
+
+- **Engine unit tests:**
+  - Colour conversions against published reference values.
+  - CIEDE2000 against the Sharma et al. test dataset.
+  - Kubelka–Munk properties: a paint mixed with itself is unchanged; adding white raises lightness; mixing is order-independent.
+  - Calibration round trip: a synthetic paint → simulated masstone and tint → recovered K/S → predictions match.
+  - Solver: mix a known recipe, solve for its colour, expect the same recipe (or an equally close one).
+- **ViewModel tests** for editing logic (locks, re-balance, undo).
+- **Real-world validation:** a set of physical swatches (known recipes, photographed) per medium, used to tune the Saunderson coefficients and track prediction error across releases.
+
+## 10. Milestones
+
+| # | Milestone | Content |
+|---|---|---|
+| M0 | Skeleton | Gradle project, `:engine` and `:app` modules, CI build and tests, licence, README |
+| M1 | Engine | Colour spaces, ΔE, spectral upsampling, Kubelka–Munk, calibration, solver, rounding, with tests |
+| M2 | MVP | Colour wheel, starter palettes, match setup, results, read-only recipe view |
+| M3 | Editing | Free play / keep-target toggle, locks, swap, add/remove, undo, exact vs rounded |
+| M4 | Photo targets | Camera and gallery, area/pixel sampling, loupe, AE/AWB lock |
+| M5 | Own palettes | Palette editor, paint capture (masstone + tint), accuracy badges |
+| M6 | Lighting & scale | White reference normalisation, easel/wall scale, quantity calculator, medium notes |
+| M7 | Polish | Saved recipes, sharing, mixing tips, accessibility, onboarding |
+| Stretch | | RAW capture, colour-checker support, pigment-code library, localisation |
+
+## 11. Risks and open questions
+
+| Risk | Mitigation |
+|---|---|
+| Phone cameras and processing distort colours | AE/AWB lock, white reference, same-photo workflow, RAW later |
+| Phone screens are not calibrated | Emphasise the recipe and ΔE over the swatch; test-mix advice |
+| RGB-only data can't capture full pigment spectra (metamerism) | Tint calibration; state the limitation; pigment-code library later |
+| Starter palette data is approximate | Mark as approximate; encourage calibrated own paints; validate with real swatches |
+| Solver too slow for large palettes | Coarse OKLab pruning, streaming results, cap on palette size per search |
+| Wet/dry colour shift | Medium notes now; optional per-medium dry-shift correction later |
+
+Open questions:
+- Source of starter pigment data that is compatible with MIT. Default plan: our own measured swatches.
+- Default tint ratio for calibration (1:10 suits strong pigments; weak earths may need 1:4). Possibly suggest it per paint.
