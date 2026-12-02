@@ -1,3 +1,47 @@
 <resources>
     <string name="app_name">Color Maker</string>
+    <string name="back">Back</string>
+
+    <string name="home_match_colour">Match a colour</string>
+    <string name="home_match_colour_hint">Pick a colour and find which of your paints make it</string>
+    <string name="home_palettes">Palettes</string>
+    <string name="palette_approximate">Starter palette · approximate colours</string>
+
+    <string name="medium_acrylic">Acrylic</string>
+    <string name="medium_oil">Oil</string>
+    <string name="medium_egg_tempera">Egg tempera</string>
+
+    <string name="picker_title">Pick a colour</string>
+    <string name="picker_brightness">Brightness</string>
+    <string name="picker_hex">Hex</string>
+    <string name="picker_find_recipes">Find recipes</string>
+
+    <string name="results_title">Recipes</string>
+    <string name="results_palette">Palette</string>
+    <string name="results_max_paints">Up to</string>
+    <string name="results_best_match">Best match</string>
+    <string name="results_searching">Searching…</string>
+    <string name="results_out_of_reach">Closest achievable with this palette. The exact colour is out of reach.</string>
+    <plurals name="results_section">
+        <item quantity="one">%d paint</item>
+        <item quantity="other">%d paints</item>
+    </plurals>
+
+    <string name="recipe_title">Recipe</string>
+    <string name="recipe_target">Target</string>
+    <string name="recipe_mix">Mix</string>
+    <string name="recipe_exact_hint">Whole parts are rounded. Exact shares are shown on the right.</string>
+    <string name="recipe_exact_delta">With the exact shares: ΔE %.1f</string>
+    <string name="recipe_test_tip">Screens are not colour-accurate. Mix a small amount first and compare it once dry.</string>
+    <plurals name="parts">
+        <item quantity="one">%d part</item>
+        <item quantity="other">%d parts</item>
+    </plurals>
+
+    <string name="delta_e_value">ΔE %.1f</string>
+    <string name="delta_indistinguishable">Indistinguishable</string>
+    <string name="delta_very_close">Very close</string>
+    <string name="delta_close">Close</string>
+    <string name="delta_noticeable">Noticeably different</string>
+    <string name="delta_different">Different colour</string>
 </resources>

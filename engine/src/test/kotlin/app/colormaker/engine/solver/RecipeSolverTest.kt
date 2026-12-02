@@ -47,6 +47,23 @@ class RecipeSolverTest {
     }
 
     @Test
+    fun `keeps recipes that need only a touch of a strong paint`() = runBlocking {
+        val target = mixOf(YELLOW to 60.0, BLACK to 1.0)
+        val best = solver.search(target, maxPaints = 2).last().first()
+
+        assertTrue(best.deltaE < 0.5, "ΔE ${best.deltaE}")
+        assertEquals(setOf(YELLOW, BLACK), best.ingredients.map { it.paintId }.toSet())
+    }
+
+    @Test
+    fun `an ochre can be mixed from a basic palette`() = runBlocking {
+        val basic = Palette(Medium.ACRYLIC, listOf(WHITE, BLACK, YELLOW, TestPalettes.RED, ULTRAMARINE).map(TestPalettes::paint), WHITE)
+        val results = RecipeSolver(PaintMixer(basic)).search(Srgb.parseHex("#CCA046")!!, maxPaints = 4).last()
+
+        assertTrue(results.minOf { it.deltaE } < 2.0, "best ΔE ${results.minOf { it.deltaE }}")
+    }
+
+    @Test
     fun `emits results once per recipe size`() = runBlocking {
         val emissions = solver.search(Srgb.parseHex("#557799")!!, maxPaints = 3).toList()
         assertEquals(3, emissions.size)
@@ -81,6 +98,16 @@ class RecipeSolverTest {
         val simple = solver.simplify(target, exact)
 
         assertEquals(listOf(1.0, 3.0), simple.ingredients.map { it.parts })
+    }
+
+    @Test
+    fun `simplify keeps small shares of strong paints indistinguishable`() {
+        val exact = listOf(Ingredient(YELLOW, 0.485), Ingredient(WHITE, 0.454), Ingredient(TestPalettes.RED, 0.044), Ingredient(ULTRAMARINE, 0.017))
+        val target = mixer.mix(exact).srgb
+        val simple = solver.simplify(target, solver.evaluate(target, exact))
+
+        assertTrue(simple.deltaE < 1.0, "ΔE ${simple.deltaE}")
+        assertTrue(simple.ingredients.all { it.parts == Math.rint(it.parts) })
     }
 
     @Test

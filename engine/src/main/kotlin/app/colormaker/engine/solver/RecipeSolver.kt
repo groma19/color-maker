@@ -48,8 +48,7 @@ class RecipeSolver(
                 .sortedBy { it.deltaE }
                 .take(settings.refinedPerSize)
                 .map { refine(targetLab, it) }
-                .filter { candidate -> candidate.fractions.all { it >= settings.minimumFraction } }
-            found += previous
+            found += previous.filter { it.deltaE < it.extendedDeltaE - settings.minimumImprovement }
             emit(ranked(found))
         }
     }
@@ -116,7 +115,7 @@ class RecipeSolver(
         val shares = if (seed.paintIds.size == 1) PAIR_SHARES else ADDED_SHARES
         return shares
             .map { share -> DoubleArray(paintIds.size) { if (it < seed.paintIds.size) seed.fractions[it] * (1 - share) else share } }
-            .map { candidate(targetLab, paintIds, it) }
+            .map { candidate(targetLab, paintIds, it, extendedDeltaE = seed.deltaE) }
             .minBy { it.deltaE }
     }
 
@@ -124,13 +123,19 @@ class RecipeSolver(
         val paints = start.paintIds.map { mixer.opticalOf(it) }
         val logRatios = DoubleArray(start.fractions.size - 1) { ln(start.fractions[it + 1] / start.fractions[0]) }
         val best = nelderMead(logRatios) { point -> deltaE(targetLab, paints, softmax(point)) }
-        return candidate(targetLab, start.paintIds, softmax(best.point))
+        return candidate(targetLab, start.paintIds, softmax(best.point), start.extendedDeltaE)
     }
 
-    private fun candidate(targetLab: Lab, paintIds: List<Long>, fractions: DoubleArray) = Candidate(
+    private fun candidate(
+        targetLab: Lab,
+        paintIds: List<Long>,
+        fractions: DoubleArray,
+        extendedDeltaE: Double = Double.POSITIVE_INFINITY,
+    ) = Candidate(
         paintIds = paintIds,
         fractions = fractions,
         deltaE = deltaE(targetLab, paintIds.map { mixer.opticalOf(it) }, fractions),
+        extendedDeltaE = extendedDeltaE,
     )
 
     private fun deltaE(targetLab: Lab, paints: List<OpticalPaint>, amounts: DoubleArray) =
@@ -150,7 +155,13 @@ class RecipeSolver(
         return Recipe(ingredients, lab.toSrgb(), deltaE)
     }
 
-    private class Candidate(val paintIds: List<Long>, val fractions: DoubleArray, val deltaE: Double)
+    /** [extendedDeltaE] is the ΔE of the smaller recipe this one was built from. */
+    private class Candidate(
+        val paintIds: List<Long>,
+        val fractions: DoubleArray,
+        val deltaE: Double,
+        val extendedDeltaE: Double,
+    )
 
     private companion object {
         val PAIR_SHARES = (1..19).map { it / 20.0 }

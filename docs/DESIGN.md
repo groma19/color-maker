@@ -101,6 +101,8 @@ Output: ranked recipes, grouped by paint count. Each recipe shows:
 - ΔE and its tier label, for both the rounded and the exact recipe.
 - "Closest achievable" banner when even the best recipe has ΔE > 5, with a hint about what kind of paint is missing (e.g. "your palette has no vivid violet").
 
+A **Best match** card at the top picks the recipe that balances closeness and simplicity. Recipes that make a clearly different colour (ΔE ≥ 10) are hidden when better ones exist.
+
 Ranking prefers **fewer paints** when the accuracy difference is small: fewer pigments means cleaner, less muddy mixes and an easier mix.
 
 ### 4.4 Editing a recipe
@@ -212,7 +214,7 @@ The search runs on a background dispatcher and streams results, so the best reci
 
 **Re-balance** (keep-target editing): the same refinement, but only over unlocked paints, with locked paints' amounts fixed in parts. Since a mix depends only on proportions, unlocked amounts are free non-negative values. This is a small problem (≤ 4 variables) and runs within a frame.
 
-**Rounding:** search whole-part recipes near the exact solution (total up to 20 parts) and pick the smallest total whose ΔE is at most 0.5 worse than the exact recipe; if none qualifies, the closest one. Both ΔE values are reported.
+**Rounding:** search whole-part recipes near the exact solution (total up to 100 parts, because strong paints can need 1 part in 60) and pick the smallest total whose ΔE is at most 0.5 worse than the exact recipe; if none qualifies, the closest one. Both ΔE values are reported.
 
 Performance target: full search for a 30-paint palette with N = 4 in under 1 s on a mid-range phone. Measured on a desktop JVM: about 50 ms.
 
