@@ -97,7 +97,7 @@ Inputs: target, palette, **maximum number of paints N** (1–5, default 3), scal
 
 Output: ranked recipes, grouped by paint count. Each recipe shows:
 - Target and predicted colour side by side (split swatch).
-- Paints with amounts as **rounded practical ratios** (e.g. 1 : 3 : ½), plus the exact ratio on demand.
+- Paints with amounts as **rounded practical ratios** in whole parts (e.g. 2 : 6 : 1), plus the exact ratio on demand.
 - ΔE and its tier label, for both the rounded and the exact recipe.
 - "Closest achievable" banner when even the best recipe has ΔE > 5, with a hint about what kind of paint is missing (e.g. "your palette has no vivid violet").
 
@@ -156,7 +156,7 @@ A pure Kotlin module with no Android dependencies, fully unit-tested. It is the 
 ### 6.1 Colour spaces
 
 - sRGB ⇄ linear RGB ⇄ CIE XYZ (D65) ⇄ CIELAB.
-- OKLab for fast, approximate distance during search.
+- CIE76 (plain Lab distance) where a fast, approximate distance is enough.
 - CIEDE2000 for all user-facing ΔE values and final ranking.
 
 ### 6.2 Spectral representation
@@ -164,8 +164,8 @@ A pure Kotlin module with no Android dependencies, fully unit-tested. It is the 
 Pigments mix per wavelength, not per RGB channel, so paints are modelled spectrally:
 
 - Reflectance sampled at 10 nm steps from 380 to 730 nm (36 bands).
-- **RGB → reflectance upsampling:** a smooth, bounded reflectance curve is computed for each sampled colour from a fixed set of basis curves, in the manner of spectral.js (MIT). The result is cached per paint.
-- **Reflectance → colour:** integrate against the CIE 1931 2° observer and the D65 illuminant to get XYZ.
+- **RGB → reflectance upsampling:** Scott Burns' LHTSS method finds the smoothest reflectance curve, bounded to (0, 1), with exactly the sampled colour. It is computed once per paint.
+- **Reflectance → colour:** integrate against the CIE 1931 2° observer and a D65-like illuminant to get XYZ. To keep the project free of unlicensed data tables, both are analytic: the Wyman–Sloan–Shirley (2013) fit of the colour matching functions, and a 6504 K black body adapted to the exact D65 white point with the Bradford transform.
 
 Limitation: a camera captures three values, not a full spectrum, so two different pigments that look identical in RGB will get the same curve (metamerism). The tint calibration reduces this problem but cannot remove it.
 
@@ -187,7 +187,7 @@ A Saunderson correction accounts for light reflected at the paint surface, so pr
 All values are per wavelength. From reflectance R, the ratio is `q(R) = (1 − R)² / (2R)`.
 
 - **White paint** (palette reference): S_w = 1 by definition, K_w = q(R_white).
-- **Basic paint** (masstone only): K_p / S_p = q(R_masstone). S_p is assumed to be 1. This gives reasonable hue predictions but cannot capture tinting strength.
+- **Basic paint** (masstone only): K_p / S_p = q(R_masstone). S_p is estimated as √(Y_paint / Y_white), a constant across wavelengths: dark pigments scatter much less light than white. Assuming S_p = 1 makes dark paints far too strong; S_p ∝ Y makes them too weak. This gives reasonable predictions, but real tinting strength needs a tint sample.
 - **Calibrated paint** (masstone + tint at paint fraction c):
 
   ```
@@ -202,17 +202,19 @@ All values are per wavelength. From reflectance R, the ratio is `q(R) = (1 − R
 
 **Search** (find recipes from scratch):
 1. Enumerate paint combinations of size 1..N from the palette.
-2. Prune with a cheap coarse pass in OKLab: evaluate each combination on a coarse ratio grid and keep the most promising combinations.
+2. Prune with a cheap coarse pass: evaluate each combination at a few starting ratios and keep the most promising combinations.
 3. Refine the survivors with Nelder–Mead on the ratio simplex (softmax parameterisation keeps ratios positive and summing to 1), minimising CIEDE2000.
 4. Drop recipes where a paint's share falls below a threshold (that paint isn't really needed), de-duplicate, and rank by ΔE with a penalty per extra paint.
+
+Pairs are searched exhaustively. Larger combinations are built by beam search: the best combinations of one size are each extended by every other paint, and the most promising are refined.
 
 The search runs on a background dispatcher and streams results, so the best recipes appear quickly and the list improves as the search continues.
 
 **Re-balance** (keep-target editing): the same refinement, but only over unlocked paints, with locked paints' amounts fixed in parts. Since a mix depends only on proportions, unlocked amounts are free non-negative values. This is a small problem (≤ 4 variables) and runs within a frame.
 
-**Rounding:** search integer part vectors near the exact solution (total parts up to a limit, default 12, with halves allowed) and pick the one with the lowest ΔE. Both ΔE values are reported.
+**Rounding:** search whole-part recipes near the exact solution (total up to 20 parts) and pick the smallest total whose ΔE is at most 0.5 worse than the exact recipe; if none qualifies, the closest one. Both ΔE values are reported.
 
-Performance target: full search for a 30-paint palette with N = 4 in under 1 s on a mid-range phone.
+Performance target: full search for a 30-paint palette with N = 4 in under 1 s on a mid-range phone. Measured on a desktop JVM: about 50 ms.
 
 ## 7. Camera and lighting pipeline
 

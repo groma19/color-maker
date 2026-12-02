@@ -1,4 +1,4 @@
-package app.colormaker.engine
+package app.colormaker.engine.color
 
 /** An sRGB colour with gamma-encoded channels in 0..1. */
 data class Srgb(val r: Double, val g: Double, val b: Double) {

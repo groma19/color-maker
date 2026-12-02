@@ -1,4 +1,4 @@
-package app.colormaker.engine
+package app.colormaker.engine.color
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
