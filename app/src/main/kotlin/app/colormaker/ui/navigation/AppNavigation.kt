@@ -147,6 +147,7 @@ fun AppNavigation(container: AppContainer) {
                         ingredients = route.ingredients(),
                         palettes = container.palettes,
                         solvers = container.solvers,
+                        mixingSettings = container.mixingSettings,
                     )
                 },
                 onBack = navController::popBackStack,

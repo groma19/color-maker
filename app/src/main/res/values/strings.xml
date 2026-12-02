@@ -83,6 +83,16 @@
     <string name="sample_mode_pixel">Exact pixel</string>
     <string name="sample_area_size">Area</string>
     <string name="sample_use">Use this colour</string>
+    <string name="sample_white_add">Correct for the light</string>
+    <string name="sample_white_add_hint">Mark your white paint in the photo, so colours from different photos and lights agree.</string>
+    <string name="sample_white_picking">Drag onto a patch of your white paint, in the same light as the colour.</string>
+    <string name="sample_white_done">Done</string>
+    <string name="sample_white_set">Corrected with your white</string>
+    <string name="sample_white_change">Move</string>
+    <string name="sample_white_remove">Remove</string>
+    <string name="sample_white_clipped">This white is overexposed, so the correction will be off. Lock exposure on something brighter, or move to a less bright spot.</string>
+    <string name="sample_white_dark">This looks too dark to be white. Mark a white patch in the same light as the colour.</string>
+    <string name="sample_uncorrected">In the photo: %s</string>
 
     <string name="results_title">Recipes</string>
     <string name="results_palette">Palette</string>
@@ -120,6 +130,29 @@
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="recipe_test_tip">Screens are not colour-accurate. Mix a small amount first and compare it once dry.</string>
+    <string name="amount_title">How much to mix</string>
+    <string name="scale_easel">Easel</string>
+    <string name="scale_wall">Wall</string>
+    <string name="unit_parts">Parts</string>
+    <string name="unit_grams">Grams</string>
+    <string name="unit_drops">Drops</string>
+    <string name="amount_total_grams">Total (g)</string>
+    <string name="amount_total_drops">Total drops</string>
+    <string name="amount_total_litres">Total (litres)</string>
+    <string name="amount_parts_hint">Amounts are shown in parts above. Choose grams or drops to measure out a batch.</string>
+    <string name="amount_grams">%s g</string>
+    <plurals name="amount_drops">
+        <item quantity="one">%s drop</item>
+        <item quantity="other">%s drops</item>
+    </plurals>
+    <string name="amount_millilitres">%s ml</string>
+    <string name="amount_litres">%s l</string>
+    <string name="amount_touch">a touch</string>
+    <string name="amount_too_small">Some paints are too little to measure at this size. Mix a bigger batch, or add them with the tip of a palette knife.</string>
+    <string name="amount_wall_tip">Mix the whole amount in one go and stir it well: a second batch rarely matches exactly. Add strong, dark paints a little at a time.</string>
+    <string name="medium_note_acrylic">Acrylic dries darker. Let a test dab dry before mixing a large batch.</string>
+    <string name="medium_note_oil">Oil changes little as it dries, though some mixes darken slightly. Compare against a dry test swatch.</string>
+    <string name="medium_note_egg_tempera">Egg tempera dries lighter and more matte. Let a test dab dry on your ground before mixing more.</string>
     <plurals name="parts">
         <item quantity="one">%s part</item>
         <item quantity="other">%s parts</item>

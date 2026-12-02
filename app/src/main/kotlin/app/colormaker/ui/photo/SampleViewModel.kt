@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import app.colormaker.data.PhotoHolder
 import app.colormaker.data.PhotoLoader
 import app.colormaker.engine.color.Srgb
+import app.colormaker.engine.color.WhiteReference
 import app.colormaker.engine.sampling.PixelBlock
 import app.colormaker.engine.sampling.PixelSampler
 import kotlinx.coroutines.Dispatchers
@@ -22,17 +23,27 @@ enum class SampleMode { AREA, PIXEL }
 
 data class SamplePoint(val x: Int, val y: Int)
 
+/** A spot in the photo and the colour read there. */
+data class Spot(val point: SamplePoint, val seen: Srgb)
+
 data class SampleState(
     val photo: Bitmap? = null,
     val failed: Boolean = false,
     val mode: SampleMode = SampleMode.AREA,
     val radius: Int = 1,
     val maxRadius: Int = 1,
-    val point: SamplePoint? = null,
-    val color: Srgb? = null,
+    val colour: Spot? = null,
+    val white: Spot? = null,
+    /** True while the finger moves the white reference instead of the colour. */
+    val pickingWhite: Boolean = false,
 ) {
-    /** Radius actually sampled: exact-pixel mode reads a single pixel. */
-    val effectiveRadius: Int get() = if (mode == SampleMode.PIXEL) 0 else radius
+    /** Radius actually sampled: exact-pixel mode reads a single pixel, but a white is always averaged. */
+    val colourRadius: Int get() = if (mode == SampleMode.PIXEL) 0 else radius
+
+    val whiteReference: WhiteReference? get() = white?.let { WhiteReference(it.seen) }
+
+    /** The colour as it would look in neutral light, when a white reference is marked. */
+    val color: Srgb? get() = colour?.seen?.let { seen -> whiteReference?.correct(seen) ?: seen }
 }
 
 class SampleViewModel(
@@ -61,7 +72,7 @@ class SampleViewModel(
                     maxRadius = (shortSide / 10).coerceIn(4, 200),
                 )
             }
-            sampleAt(SamplePoint(photo.width / 2, photo.height / 2))
+            moveTo(SamplePoint(photo.width / 2, photo.height / 2))
         }
     }
 
@@ -75,14 +86,39 @@ class SampleViewModel(
         resample()
     }
 
-    fun sampleAt(point: SamplePoint) {
-        val photo = _state.value.photo ?: return
+    /** Moves whichever spot is being picked: the colour, or the white reference. */
+    fun moveTo(point: SamplePoint) {
+        val state = _state.value
+        val photo = state.photo ?: return
         val clamped = SamplePoint(point.x.coerceIn(0, photo.width - 1), point.y.coerceIn(0, photo.height - 1))
-        _state.update { it.copy(point = clamped, color = sample(photo, clamped, it.effectiveRadius)) }
+        _state.update {
+            if (it.pickingWhite) {
+                it.copy(white = Spot(clamped, sample(photo, clamped, it.radius)))
+            } else {
+                it.copy(colour = Spot(clamped, sample(photo, clamped, it.colourRadius)))
+            }
+        }
     }
 
+    fun startPickingWhite() {
+        val start = _state.value.let { it.white?.point ?: it.colour?.point } ?: return
+        _state.update { it.copy(pickingWhite = true) }
+        moveTo(start)
+    }
+
+    fun finishPickingWhite() = _state.update { it.copy(pickingWhite = false) }
+
+    fun removeWhite() = _state.update { it.copy(white = null, pickingWhite = false) }
+
     private fun resample() {
-        _state.value.point?.let(::sampleAt)
+        val state = _state.value
+        val photo = state.photo ?: return
+        _state.update {
+            it.copy(
+                colour = state.colour?.let { spot -> Spot(spot.point, sample(photo, spot.point, it.colourRadius)) },
+                white = state.white?.let { spot -> Spot(spot.point, sample(photo, spot.point, it.radius)) },
+            )
+        }
     }
 
     private fun sample(photo: Bitmap, point: SamplePoint, radius: Int): Srgb {

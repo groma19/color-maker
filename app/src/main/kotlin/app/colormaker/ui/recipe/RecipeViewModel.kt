@@ -2,12 +2,15 @@ package app.colormaker.ui.recipe
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.colormaker.data.MixingAmount
+import app.colormaker.data.MixingSettings
 import app.colormaker.data.PaletteRepository
 import app.colormaker.data.SolverProvider
 import app.colormaker.engine.Ingredient
 import app.colormaker.engine.Paint
 import app.colormaker.engine.Recipe
 import app.colormaker.engine.color.Srgb
+import app.colormaker.engine.mixing.Medium
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +25,7 @@ data class RecipeState(
     val canUndo: Boolean,
     val canRedo: Boolean,
     val allLocked: Boolean,
+    val medium: Medium,
 ) {
     fun shareOf(index: Int): Double = result.fractions[index]
 }
@@ -32,9 +36,13 @@ class RecipeViewModel(
     ingredients: List<Ingredient>,
     palettes: PaletteRepository,
     solvers: SolverProvider,
+    private val mixingSettings: MixingSettings,
 ) : ViewModel() {
 
     private lateinit var editor: RecipeEditor
+    private lateinit var medium: Medium
+
+    val amount: StateFlow<MixingAmount> = mixingSettings.amount
 
     /** Edits run one at a time, in order, off the main thread: re-balancing takes a few milliseconds. */
     private val editing = Dispatchers.Default.limitedParallelism(1)
@@ -47,6 +55,7 @@ class RecipeViewModel(
     init {
         viewModelScope.launch(editing) {
             val palette = palettes.palette(paletteId)?.palette ?: return@launch
+            medium = palette.medium
             editor = RecipeEditor(target, palette, solvers.forPalette(palette), ingredients)
             _state.value = snapshot()
         }
@@ -64,6 +73,8 @@ class RecipeViewModel(
     fun undo() = edit { undo() }
     fun redo() = edit { redo() }
 
+    fun setAmount(amount: MixingAmount) = mixingSettings.update(amount)
+
     private fun edit(action: RecipeEditor.() -> Unit) {
         viewModelScope.launch(editing) {
             if (!::editor.isInitialized) return@launch
@@ -80,5 +91,6 @@ class RecipeViewModel(
         canUndo = editor.canUndo,
         canRedo = editor.canRedo,
         allLocked = editor.allLocked,
+        medium = medium,
     )
 }

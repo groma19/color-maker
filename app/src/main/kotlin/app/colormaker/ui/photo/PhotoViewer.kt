@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -35,7 +36,8 @@ import kotlin.math.roundToInt
 
 /**
  * Shows a photo that can be pinch-zoomed and panned with two fingers. One finger moves the sample
- * point, and a loupe in the top corner magnifies the pixels around it.
+ * point, and a loupe in the top corner magnifies the pixels around it. [otherPoint] is a second,
+ * inactive spot, drawn dashed.
  */
 @Composable
 fun PhotoViewer(
@@ -44,6 +46,8 @@ fun PhotoViewer(
     radius: Int,
     onPointChange: (SamplePoint) -> Unit,
     modifier: Modifier = Modifier,
+    otherPoint: SamplePoint? = null,
+    otherRadius: Int = 0,
 ) {
     val onChange by rememberUpdatedState(onPointChange)
     var zoom by remember { mutableFloatStateOf(1f) }
@@ -96,12 +100,34 @@ fun PhotoViewer(
             dstSize = IntSize((image.width * scale).roundToInt(), (image.height * scale).roundToInt()),
             filterQuality = if (scale > PIXELATED_SCALE) FilterQuality.None else FilterQuality.Low,
         )
+        fun onScreen(spot: SamplePoint) = origin + Offset(spot.x + 0.5f, spot.y + 0.5f) * scale
+        val other = otherPoint?.let(::onScreen)
+        other?.let { drawInactiveMarker(it, max(otherRadius * scale, 6.dp.toPx())) }
         if (point == null) return@Canvas
 
-        val marker = origin + Offset(point.x + 0.5f, point.y + 0.5f) * scale
+        val marker = onScreen(point)
         drawMarker(marker, max(radius * scale, 6.dp.toPx()))
-        drawLoupe(image, point, radius, markerOnLeft = marker.x < size.width / 2 && marker.y < size.height / 2)
+        drawLoupe(image, point, radius, loupeBounds(listOfNotNull(marker, other)))
     }
+}
+
+/** The loupe goes in a top corner that hides none of the markers, preferring the left one. */
+private fun DrawScope.loupeBounds(markers: List<Offset>): Rect {
+    val loupeSize = 132.dp.toPx()
+    val margin = 12.dp.toPx()
+    val corners = listOf(
+        Rect(Offset(margin, margin), Size(loupeSize, loupeSize)),
+        Rect(Offset(size.width - loupeSize - margin, margin), Size(loupeSize, loupeSize)),
+    )
+    val reach = 24.dp.toPx()
+    return corners.firstOrNull { corner -> markers.none { corner.inflate(reach).contains(it) } }
+        ?: corners.maxBy { corner -> (corner.center - markers.first()).getDistance() }
+}
+
+private fun DrawScope.drawInactiveMarker(center: Offset, radius: Float) {
+    val dashes = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+    drawCircle(Color.Black, radius + 1.5.dp.toPx(), center, style = Stroke(1.dp.toPx(), pathEffect = dashes))
+    drawCircle(Color.White, radius, center, style = Stroke(1.5.dp.toPx(), pathEffect = dashes))
 }
 
 private fun DrawScope.drawMarker(center: Offset, radius: Float) {
@@ -109,12 +135,9 @@ private fun DrawScope.drawMarker(center: Offset, radius: Float) {
     drawCircle(Color.White, radius, center, style = Stroke(2.dp.toPx()))
 }
 
-/** Magnifies the pixels around [point]. It sits in the top corner away from the marker. */
-private fun DrawScope.drawLoupe(image: ImageBitmap, point: SamplePoint, radius: Int, markerOnLeft: Boolean) {
-    val loupeSize = 132.dp.toPx()
-    val margin = 12.dp.toPx()
-    val left = if (markerOnLeft) size.width - loupeSize - margin else margin
-    val bounds = Rect(Offset(left, margin), Size(loupeSize, loupeSize))
+/** Magnifies the pixels around [point] inside [bounds]. */
+private fun DrawScope.drawLoupe(image: ImageBitmap, point: SamplePoint, radius: Int, bounds: Rect) {
+    val loupeSize = bounds.width
     val span = max(MIN_LOUPE_PIXELS, radius * 2 + 1 + radius)
     val cell = loupeSize / span
     val first = IntOffset(point.x - span / 2, point.y - span / 2)

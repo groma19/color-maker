@@ -131,8 +131,10 @@ Target ■ | Mix ■     ΔE 1.4 · Very close
 
 ### 4.5 Amounts and quantities
 
-- Easel scale: parts (default), with optional conversion to drops or grams.
-- Wall scale: the user enters the total volume needed (e.g. 2.5 l); the app gives ml per paint, rounded to sensible steps.
+- Easel scale: parts (default), with optional conversion to drops or grams (0.1 g steps below 100 g, then 1 g).
+- Wall scale: the user enters the total volume needed (e.g. 2.5 l); the app gives ml per paint in 5 / 10 / 50 ml steps depending on the total.
+- Amounts always add up exactly to the total (largest-remainder rounding). A paint whose share is below one step is shown as "a touch", with advice to mix a bigger batch.
+- The chosen scale and totals are remembered between recipes.
 - Mixing tips shown with recipes, for example: "Add the dark/strong paint into the light one gradually; Phthalo Blue is very strong."
 - Medium note: e.g. "Acrylic dries darker. Test a small dab and let it dry."
 
@@ -228,7 +230,7 @@ Performance target: full search for a 30-paint palette with N = 4 in under 1 s o
 1. **Capture:** CameraX with AE and AWB locked once the user starts a capture session (via Camera2 interop). Gallery images are used as-is.
 2. **Decode:** sRGB → linear RGB. Images with an embedded colour profile are converted to sRGB first.
 3. **Sample:** median of the area or exact pixel, in linear RGB.
-4. **Normalise (optional):** if a white reference is marked, apply a von Kries / Bradford chromatic adaptation that maps the reference to the palette white's known colour (or to a neutral white if none is known yet).
+4. **Normalise (optional):** if a white reference is marked, apply a von Kries adaptation in Bradford cone space that maps the photographed white to one fixed standard white (sRGB 0.95 grey). This removes the light's tint and the exposure together, and every photo corrected against the same white paint agrees. Bradford was chosen over per-channel RGB gains after simulating paints spectrally under black-body light: at 4000 K it leaves an average ΔE00 of 1.6 against 2.3, from 10.6 uncorrected. An overexposed (clipped) or too-dark white is flagged.
 5. Result: a colour comparable across photos taken under different lighting.
 
 Recommended workflow shown to users, in order of reliability:

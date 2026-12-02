@@ -3,6 +3,7 @@ package app.colormaker
 import android.app.Application
 import android.content.Context
 import app.colormaker.data.DatabasePaletteRepository
+import app.colormaker.data.MixingSettings
 import app.colormaker.data.PaletteRepository
 import app.colormaker.data.PhotoHolder
 import app.colormaker.data.PhotoLoader
@@ -22,6 +23,7 @@ class AppContainer(context: Context) {
 
     val palettes: PaletteRepository = DatabasePaletteRepository(database, scope)
     val solvers = SolverProvider()
+    val mixingSettings = MixingSettings(context)
     val photos = PhotoHolder()
     val photoLoader = PhotoLoader(context.contentResolver)
 }
