@@ -255,7 +255,7 @@ More modules are added only if `:app` grows enough to need them.
 - CameraX for capture; Photo Picker for the gallery.
 - Room for palettes, paints, recipes.
 - Manual dependency injection through a small app container. No DI framework, to keep the code easy to follow.
-- minSdk 26, target the latest stable SDK.
+- minSdk 28 (Android 9, for `ImageDecoder`: correct photo rotation and colour-profile conversion), target the latest stable SDK.
 
 ### Code style
 

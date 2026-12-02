@@ -1,6 +1,7 @@
 package app.colormaker.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -10,6 +11,9 @@ import app.colormaker.AppContainer
 import app.colormaker.engine.Ingredient
 import app.colormaker.engine.color.Srgb
 import app.colormaker.ui.home.HomeScreen
+import app.colormaker.ui.photo.CameraScreen
+import app.colormaker.ui.photo.SampleScreen
+import app.colormaker.ui.photo.SampleViewModel
 import app.colormaker.ui.picker.TargetPickerScreen
 import app.colormaker.ui.recipe.RecipeScreen
 import app.colormaker.ui.recipe.RecipeViewModel
@@ -22,6 +26,13 @@ private object HomeRoute
 
 @Serializable
 private object PickTargetRoute
+
+@Serializable
+private object CameraRoute
+
+/** [photoUri] is a gallery photo; without one, the photo just taken with the camera is used. */
+@Serializable
+private data class SampleRoute(val photoUri: String? = null)
 
 @Serializable
 private data class ResultsRoute(val targetArgb: Int)
@@ -49,6 +60,27 @@ fun AppNavigation(container: AppContainer) {
         }
         composable<PickTargetRoute> {
             TargetPickerScreen(
+                onBack = navController::popBackStack,
+                onPicked = { navController.navigate(ResultsRoute(it.toArgb())) },
+                onTakePhoto = { navController.navigate(CameraRoute) },
+                onPhotoChosen = { navController.navigate(SampleRoute(it.toString())) },
+            )
+        }
+        composable<CameraRoute> {
+            CameraScreen(
+                onBack = navController::popBackStack,
+                onCaptured = { photo ->
+                    container.photos.current = photo
+                    navController.navigate(SampleRoute()) { popUpTo<CameraRoute> { inclusive = true } }
+                },
+            )
+        }
+        composable<SampleRoute> { entry ->
+            val route = entry.toRoute<SampleRoute>()
+            SampleScreen(
+                viewModel = viewModel {
+                    SampleViewModel(route.photoUri?.toUri(), container.photos, container.photoLoader)
+                },
                 onBack = navController::popBackStack,
                 onPicked = { navController.navigate(ResultsRoute(it.toArgb())) },
             )

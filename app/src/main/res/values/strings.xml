@@ -16,6 +16,25 @@
     <string name="picker_hex">Hex</string>
     <string name="picker_find_recipes">Find recipes</string>
 
+    <string name="picker_tab_wheel">Colour wheel</string>
+    <string name="picker_tab_photo">Photo</string>
+    <string name="picker_take_photo">Take a photo</string>
+    <string name="picker_choose_photo">Choose from gallery</string>
+    <string name="picker_photo_hint">For the most faithful colours, photograph in even daylight without direct sun or flash.</string>
+
+    <string name="camera_permission_needed">Color Maker needs the camera to photograph the colour you want to match.</string>
+    <string name="camera_grant">Allow camera</string>
+    <string name="camera_lock">Lock exposure and white balance</string>
+    <string name="camera_lock_hint">Lock before taking several photos so the camera doesn\'t shift their colours.</string>
+
+    <string name="sample_title">Pick from photo</string>
+    <string name="sample_failed">This photo could not be opened.</string>
+    <string name="sample_hint">Drag to pick a spot. Pinch with two fingers to zoom.</string>
+    <string name="sample_mode_area">Average area</string>
+    <string name="sample_mode_pixel">Exact pixel</string>
+    <string name="sample_area_size">Area</string>
+    <string name="sample_use">Use this colour</string>
+
     <string name="results_title">Recipes</string>
     <string name="results_palette">Palette</string>
     <string name="results_max_paints">Up to</string>
