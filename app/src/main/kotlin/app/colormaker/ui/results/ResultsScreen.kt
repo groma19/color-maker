@@ -46,6 +46,7 @@ import app.colormaker.ui.components.DeltaELine
 import app.colormaker.ui.components.PaintDot
 import app.colormaker.ui.components.SplitSwatch
 import app.colormaker.ui.components.mediumLabel
+import app.colormaker.ui.components.partsLabel
 
 @Composable
 fun ResultsScreen(
@@ -176,9 +177,8 @@ private fun RecipeCard(summary: RecipeSummary, state: ResultsState, highlighted:
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         PaintDot(paint.masstone, size = 14.dp)
                         Spacer(Modifier.width(6.dp))
-                        val parts = ingredient.parts.toInt()
                         Text(
-                            "${pluralStringResource(R.plurals.parts, parts, parts)} ${paint.name}",
+                            "${partsLabel(ingredient.parts)} ${paint.name}",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }

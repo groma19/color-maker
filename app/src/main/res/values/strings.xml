@@ -30,12 +30,31 @@
     <string name="recipe_title">Recipe</string>
     <string name="recipe_target">Target</string>
     <string name="recipe_mix">Mix</string>
-    <string name="recipe_exact_hint">Whole parts are rounded. Exact shares are shown on the right.</string>
-    <string name="recipe_exact_delta">With the exact shares: ΔE %.1f</string>
+    <string name="recipe_keep_target">Keep target colour</string>
+    <string name="recipe_keep_target_on">Changing a paint locks it and re-balances the unlocked paints.</string>
+    <string name="recipe_keep_target_off">Change anything and see what colour it makes.</string>
+    <string name="recipe_all_locked">All paints are locked. Unlock one so it can adjust.</string>
+    <string name="recipe_share">%.1f %% of the mix</string>
+    <string name="recipe_add_paint">Add paint</string>
+    <string name="recipe_round">Round to whole parts</string>
+    <string name="recipe_swap">Swap for another paint</string>
+    <string name="recipe_remove">Remove</string>
+    <string name="recipe_lock">Lock amount</string>
+    <string name="recipe_unlock">Unlock amount</string>
+    <string name="recipe_more">More actions</string>
+    <string name="recipe_less">Less %s</string>
+    <string name="recipe_more_paint">More %s</string>
+    <string name="recipe_undo">Undo</string>
+    <string name="recipe_redo">Redo</string>
+    <string name="recipe_choose_paint">Choose a paint</string>
+    <string name="recipe_edit_parts">Parts of %s</string>
+    <string name="recipe_parts_label">Parts</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
     <string name="recipe_test_tip">Screens are not colour-accurate. Mix a small amount first and compare it once dry.</string>
     <plurals name="parts">
-        <item quantity="one">%d part</item>
-        <item quantity="other">%d parts</item>
+        <item quantity="one">%s part</item>
+        <item quantity="other">%s parts</item>
     </plurals>
 
     <string name="delta_e_value">ΔE %.1f</string>

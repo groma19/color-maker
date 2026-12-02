@@ -61,7 +61,7 @@ fun AppNavigation(container: AppContainer) {
                 },
                 onBack = navController::popBackStack,
                 onOpenRecipe = { paletteId, summary ->
-                    val ingredients = summary.exact.ingredients
+                    val ingredients = summary.simplified.ingredients
                     navController.navigate(
                         RecipeRoute(
                             targetArgb = route.targetArgb,

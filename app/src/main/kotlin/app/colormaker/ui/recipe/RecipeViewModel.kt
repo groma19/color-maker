@@ -1,21 +1,30 @@
 package app.colormaker.ui.recipe
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import app.colormaker.data.PaletteRepository
 import app.colormaker.data.SolverProvider
 import app.colormaker.engine.Ingredient
 import app.colormaker.engine.Paint
 import app.colormaker.engine.Recipe
 import app.colormaker.engine.color.Srgb
-
-data class RecipeRow(val paint: Paint, val parts: Int, val share: Double)
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 data class RecipeState(
     val target: Srgb,
-    val exact: Recipe,
-    val simplified: Recipe,
-    val rows: List<RecipeRow>,
-)
+    val draft: RecipeDraft,
+    val result: Recipe,
+    val availablePaints: List<Paint>,
+    val canUndo: Boolean,
+    val canRedo: Boolean,
+    val allLocked: Boolean,
+) {
+    fun shareOf(index: Int): Double = result.fractions[index]
+}
 
 class RecipeViewModel(
     target: Srgb,
@@ -25,22 +34,40 @@ class RecipeViewModel(
     solvers: SolverProvider,
 ) : ViewModel() {
 
-    val state: RecipeState
+    private val editor = RecipeEditor(target, palettes.get(paletteId).palette, solvers.forPalette(paletteId), ingredients)
 
-    init {
-        val palette = palettes.get(paletteId).palette
-        val solver = solvers.forPalette(paletteId)
-        val exact = solver.evaluate(target, ingredients)
-        val simplified = solver.simplify(target, exact)
-        val rows = exact.ingredients.indices
-            .map { index ->
-                RecipeRow(
-                    paint = palette.paint(exact.ingredients[index].paintId),
-                    parts = simplified.ingredients[index].parts.toInt(),
-                    share = exact.fractions[index],
-                )
-            }
-            .sortedByDescending { it.share }
-        state = RecipeState(target, exact, simplified, rows)
+    /** Edits run one at a time, in order, off the main thread: re-balancing takes a few milliseconds. */
+    private val editing = Dispatchers.Default.limitedParallelism(1)
+
+    private val _state = MutableStateFlow(snapshot())
+    val state: StateFlow<RecipeState> = _state.asStateFlow()
+
+    fun setParts(paintId: Long, parts: Double) = edit { setParts(paintId, parts) }
+    fun increase(paintId: Long) = edit { increase(paintId) }
+    fun decrease(paintId: Long) = edit { decrease(paintId) }
+    fun toggleLock(paintId: Long) = edit { toggleLock(paintId) }
+    fun setKeepTarget(keep: Boolean) = edit { setKeepTarget(keep) }
+    fun add(paintId: Long) = edit { add(paintId) }
+    fun remove(paintId: Long) = edit { remove(paintId) }
+    fun swap(paintId: Long, replacementId: Long) = edit { swap(paintId, replacementId) }
+    fun roundToWholeParts() = edit { roundToWholeParts() }
+    fun undo() = edit { undo() }
+    fun redo() = edit { redo() }
+
+    private fun edit(action: RecipeEditor.() -> Unit) {
+        viewModelScope.launch(editing) {
+            editor.action()
+            _state.value = snapshot()
+        }
     }
+
+    private fun snapshot() = RecipeState(
+        target = editor.target,
+        draft = editor.draft,
+        result = editor.result,
+        availablePaints = editor.availablePaints,
+        canUndo = editor.canUndo,
+        canRedo = editor.canRedo,
+        allLocked = editor.allLocked,
+    )
 }

@@ -122,7 +122,9 @@ Target ■ | Mix ■     ΔE 1.4 · Very close
 - **Keep target colour: off (free play).** Any change (amount, adding/removing or swapping a paint) immediately updates the predicted colour and its ΔE to the target.
 - **Keep target colour: on (re-balance).** When the user changes one paint's amount, that paint is locked automatically and the remaining unlocked paints are re-optimised to hit the target again. Paints can be locked/unlocked manually with 🔒. Swapping a paint re-optimises the unlocked amounts.
 - If all paints are locked, the toggle behaves like free play and says so.
-- Undo/redo for edits.
+- Amounts change with − / + (half parts below 5 parts, whole parts above), or by tapping the amount and typing it.
+- Re-balancing produces fractional parts; **Round to whole parts** rewrites the recipe in measurable whole parts.
+- Undo/redo for every edit, including lock changes and the toggle itself.
 
 ### 4.5 Amounts and quantities
 
@@ -279,7 +281,7 @@ Optical data (K, S curves) is derived from samples and cached, not stored as the
   - Kubelka–Munk properties: a paint mixed with itself is unchanged; adding white raises lightness; mixing is order-independent.
   - Calibration round trip: a synthetic paint → simulated masstone and tint → recovered K/S → predictions match.
   - Solver: mix a known recipe, solve for its colour, expect the same recipe (or an equally close one).
-- **ViewModel tests** for editing logic (locks, re-balance, undo).
+- **Editor tests** for the editing rules (locks, re-balance, steps, swap, undo/redo), kept in a plain `RecipeEditor` class so they run without Android.
 - **Real-world validation:** a set of physical swatches (known recipes, photographed) per medium, used to tune the Saunderson coefficients and track prediction error across releases.
 
 ## 10. Milestones
