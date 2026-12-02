@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,8 +48,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.colormaker.R
 import app.colormaker.engine.color.Srgb
 import app.colormaker.ui.components.BackTopBar
-import app.colormaker.ui.components.HexKeyboard
 import app.colormaker.ui.components.Swatch
+import app.colormaker.ui.components.colourName
+import app.colormaker.ui.picker.ColorWheelDialog
 
 @Composable
 fun PaintEditorScreen(
@@ -123,9 +126,8 @@ fun PaintEditorScreen(
             SwatchSection(
                 title = stringResource(R.string.paint_masstone),
                 hint = stringResource(R.string.paint_masstone_hint),
-                hex = form.masstoneHex,
                 color = form.masstone,
-                onHexChange = { text -> viewModel.update { copy(masstoneHex = text) } },
+                onColorPicked = { picked -> viewModel.update { withSwatch(SwatchField.MASSTONE, picked) } },
                 actions = photoActions(SwatchField.MASSTONE),
             )
 
@@ -133,9 +135,8 @@ fun PaintEditorScreen(
                 SwatchSection(
                     title = stringResource(R.string.paint_tint),
                     hint = stringResource(R.string.paint_tint_hint),
-                    hex = form.tintHex,
                     color = form.tint,
-                    onHexChange = { text -> viewModel.update { copy(tintHex = text) } },
+                    onColorPicked = { picked -> viewModel.update { withSwatch(SwatchField.TINT, picked) } },
                     actions = photoActions(SwatchField.TINT),
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -185,30 +186,34 @@ private class PhotoActions(val onCamera: () -> Unit, val onGallery: () -> Unit)
 private fun SwatchSection(
     title: String,
     hint: String,
-    hex: String,
     color: Srgb?,
-    onHexChange: (String) -> Unit,
+    onColorPicked: (Srgb) -> Unit,
     actions: PhotoActions,
     extra: @Composable () -> Unit = {},
 ) {
+    var pickingColor by rememberSaveable { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             HorizontalDivider()
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (color != null) Swatch(color, Modifier.size(64.dp))
-                OutlinedTextField(
-                    value = hex,
-                    onValueChange = onHexChange,
-                    label = { Text(stringResource(R.string.picker_hex)) },
-                    isError = hex.isNotEmpty() && color == null,
-                    singleLine = true,
-                    keyboardOptions = HexKeyboard,
-                    modifier = Modifier.weight(1f),
-                )
+            if (color != null) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { pickingColor = true },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Swatch(color, Modifier.size(64.dp))
+                    Column {
+                        Text(colourName(color), style = MaterialTheme.typography.bodyLarge)
+                        Text(color.toHex(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { pickingColor = true }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.paint_wheel))
+                }
                 OutlinedButton(onClick = actions.onCamera, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.paint_camera))
                 }
@@ -219,7 +224,20 @@ private fun SwatchSection(
             extra()
         }
     }
+
+    if (pickingColor) {
+        ColorWheelDialog(
+            initial = color ?: DefaultWheelColor,
+            onDismiss = { pickingColor = false },
+            onPicked = { picked ->
+                pickingColor = false
+                onColorPicked(picked)
+            },
+        )
+    }
 }
+
+private val DefaultWheelColor = Srgb(0.8, 0.5, 0.32)
 
 @Composable
 private fun NumberField(label: String, value: String, modifier: Modifier, onChange: (String) -> Unit) {

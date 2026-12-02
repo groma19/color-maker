@@ -110,6 +110,8 @@
     <string name="picker_title">Pick a colour</string>
     <string name="picker_brightness">Brightness</string>
     <string name="picker_hex">Hex</string>
+    <string name="picker_use">Use colour</string>
+    <string name="paint_wheel">Wheel</string>
     <string name="picker_find_recipes">Find recipes</string>
 
     <string name="picker_tab_wheel">Colour wheel</string>

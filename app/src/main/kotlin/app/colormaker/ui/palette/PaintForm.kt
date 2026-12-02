@@ -7,7 +7,7 @@ import app.colormaker.engine.color.Srgb
 
 enum class SwatchField { MASSTONE, TINT }
 
-/** What the paint editor is filling in. Colours are typed as hex or picked from a photo. */
+/** What the paint editor is filling in. Colours are picked on the wheel or from a photo. */
 data class PaintForm(
     val name: String = "",
     val pigmentCode: String = "",
