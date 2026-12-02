@@ -15,6 +15,34 @@ Colour prediction uses a spectral Kubelka–Munk model written for this project,
 
 See [docs/DESIGN.md](docs/DESIGN.md) for the design.
 
+## Building
+
+You need [Android Studio](https://developer.android.com/studio), which brings Java and the Android SDK. The app runs on Android 9 or newer.
+
+**In Android Studio:** open the project folder, wait for the Gradle sync, then press **Run** with a phone (USB debugging on) or an emulator connected.
+
+**From a terminal:**
+
+```
+./gradlew :app:assembleDebug
+```
+
+The app is written to `app/build/outputs/apk/debug/app-debug.apk`. Copy it to a phone and open it there to install, allowing installs from that source when asked.
+
+If Java isn't on your PATH, use the one bundled with Android Studio, for example on Linux:
+
+```
+JAVA_HOME=/opt/android-studio/jbr ./gradlew :app:assembleDebug
+```
+
+To run the tests:
+
+```
+./gradlew :engine:test :app:testDebugUnitTest
+```
+
+Debug builds are signed with a development key that is different on every computer. A phone won't install a build from another computer over an existing one; uninstall first, which deletes the app's palettes and recipes.
+
 ## License
 
 [MIT](LICENSE)
