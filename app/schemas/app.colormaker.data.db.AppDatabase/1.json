@@ -1,0 +1,128 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "e6341cc1b18b522bfbf2ea88cb0ec74e",
+    "entities": [
+      {
+        "tableName": "palettes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `medium` TEXT NOT NULL, `whitePaintId` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "medium",
+            "columnName": "medium",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "whitePaintId",
+            "columnName": "whitePaintId",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "paints",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `paletteId` INTEGER NOT NULL, `name` TEXT NOT NULL, `pigmentCode` TEXT, `masstoneArgb` INTEGER NOT NULL, `tintArgb` INTEGER, `tintPaintParts` REAL, `tintWhiteParts` REAL, FOREIGN KEY(`paletteId`) REFERENCES `palettes`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "paletteId",
+            "columnName": "paletteId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pigmentCode",
+            "columnName": "pigmentCode",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "masstoneArgb",
+            "columnName": "masstoneArgb",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tintArgb",
+            "columnName": "tintArgb",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "tintPaintParts",
+            "columnName": "tintPaintParts",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "tintWhiteParts",
+            "columnName": "tintWhiteParts",
+            "affinity": "REAL"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_paints_paletteId",
+            "unique": false,
+            "columnNames": [
+              "paletteId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_paints_paletteId` ON `${TABLE_NAME}` (`paletteId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "palettes",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "paletteId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e6341cc1b18b522bfbf2ea88cb0ec74e')"
+    ]
+  }
+}

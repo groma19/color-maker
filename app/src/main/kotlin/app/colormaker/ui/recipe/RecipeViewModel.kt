@@ -34,13 +34,23 @@ class RecipeViewModel(
     solvers: SolverProvider,
 ) : ViewModel() {
 
-    private val editor = RecipeEditor(target, palettes.get(paletteId).palette, solvers.forPalette(paletteId), ingredients)
+    private lateinit var editor: RecipeEditor
 
     /** Edits run one at a time, in order, off the main thread: re-balancing takes a few milliseconds. */
     private val editing = Dispatchers.Default.limitedParallelism(1)
 
-    private val _state = MutableStateFlow(snapshot())
-    val state: StateFlow<RecipeState> = _state.asStateFlow()
+    private val _state = MutableStateFlow<RecipeState?>(null)
+
+    /** Null while the palette loads. */
+    val state: StateFlow<RecipeState?> = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch(editing) {
+            val palette = palettes.palette(paletteId)?.palette ?: return@launch
+            editor = RecipeEditor(target, palette, solvers.forPalette(palette), ingredients)
+            _state.value = snapshot()
+        }
+    }
 
     fun setParts(paintId: Long, parts: Double) = edit { setParts(paintId, parts) }
     fun increase(paintId: Long) = edit { increase(paintId) }
@@ -56,6 +66,7 @@ class RecipeViewModel(
 
     private fun edit(action: RecipeEditor.() -> Unit) {
         viewModelScope.launch(editing) {
+            if (!::editor.isInitialized) return@launch
             editor.action()
             _state.value = snapshot()
         }

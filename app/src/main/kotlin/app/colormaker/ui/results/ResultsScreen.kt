@@ -87,7 +87,7 @@ fun ResultsScreen(
             state.bestMatch?.let { best ->
                 item(key = "best-header") { SectionHeader(stringResource(R.string.results_best_match)) }
                 item(key = "best") {
-                    RecipeCard(best, state, highlighted = true, onClick = { onOpenRecipe(state.selectedPaletteId, best) })
+                    RecipeCard(best, state, highlighted = true, onClick = { onOpenRecipe(state.selectedPaletteId!!, best) })
                 }
             }
             state.sections.forEach { (paintCount, recipes) ->
@@ -95,7 +95,7 @@ fun ResultsScreen(
                     SectionHeader(pluralStringResource(R.plurals.results_section, paintCount, paintCount))
                 }
                 items(recipes, key = { summary -> "recipe-" + summary.exact.ingredients.joinToString { it.paintId.toString() } }) { summary ->
-                    RecipeCard(summary, state, highlighted = false, onClick = { onOpenRecipe(state.selectedPaletteId, summary) })
+                    RecipeCard(summary, state, highlighted = false, onClick = { onOpenRecipe(state.selectedPaletteId!!, summary) })
                 }
             }
         }
@@ -111,7 +111,7 @@ private fun SearchControls(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         var expanded by remember { mutableStateOf(false) }
-        val selected = state.palettes.first { it.id == state.selectedPaletteId }
+        val selected = state.selectedPalette ?: return
 
         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
             OutlinedTextField(
@@ -154,7 +154,7 @@ private fun SearchControls(
 }
 
 @Composable
-private fun paletteLabel(palette: PaletteInfo) = "${palette.name} · ${mediumLabel(palette.palette.medium)}"
+private fun paletteLabel(palette: PaletteInfo) = "${palette.name} · ${mediumLabel(palette.medium)}"
 
 @Composable
 private fun SectionHeader(text: String) {

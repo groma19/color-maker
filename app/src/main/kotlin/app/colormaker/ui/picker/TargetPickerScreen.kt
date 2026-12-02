@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -35,11 +34,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import app.colormaker.R
 import app.colormaker.engine.color.Srgb
 import app.colormaker.ui.components.BackTopBar
+import app.colormaker.ui.components.HexKeyboard
 import app.colormaker.ui.components.Swatch
 
 @Composable
@@ -132,7 +131,7 @@ private fun WheelPicker(onPicked: (Srgb) -> Unit) {
                 },
                 label = { Text(stringResource(R.string.picker_hex)) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                keyboardOptions = HexKeyboard,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

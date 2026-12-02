@@ -90,6 +90,9 @@ Paints of different media are never combined in one recipe.
 - Accuracy badge per paint: **Basic** (masstone only) or **Calibrated** (masstone + tint).
 - Each palette has one designated **white**. Calibration depends on it.
 - A paint can also be entered manually by hex value (Basic accuracy).
+- Starter palettes are read-only. Any palette, starter ones included, can be copied into an editable palette of your own.
+- A palette needs its white and at least one other paint before it can be used for matching. Your own usable palettes are offered first.
+- A tint sample that the model can't fit (for example, a tint photographed in different light) is reported as **Tint sample didn't fit** and the paint falls back to Basic.
 
 ### 4.3 Finding recipes
 
@@ -253,7 +256,7 @@ More modules are added only if `:app` grows enough to need them.
 - ViewModel with immutable UI state in `StateFlow`; unidirectional data flow.
 - Coroutines for solver and image work.
 - CameraX for capture; Photo Picker for the gallery.
-- Room for palettes, paints, recipes.
+- Room for palettes, paints, recipes. Starter palettes live in code with negative ids, so they never clash with stored ones.
 - Manual dependency injection through a small app container. No DI framework, to keep the code easy to follow.
 - minSdk 28 (Android 9, for `ImageDecoder`: correct photo rotation and colour-profile conversion), target the latest stable SDK.
 

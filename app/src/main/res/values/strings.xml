@@ -4,8 +4,57 @@
 
     <string name="home_match_colour">Match a colour</string>
     <string name="home_match_colour_hint">Pick a colour and find which of your paints make it</string>
-    <string name="home_palettes">Palettes</string>
+    <string name="home_your_palettes">Your palettes</string>
+    <string name="home_starter_palettes">Starter palettes</string>
+    <string name="home_new_palette">New palette</string>
+    <string name="home_no_palettes">Make a palette of the paints you own, or copy a starter palette and adjust it.</string>
     <string name="palette_approximate">Starter palette · approximate colours</string>
+    <plurals name="palette_paint_count">
+        <item quantity="one">%d paint</item>
+        <item quantity="other">%d paints</item>
+    </plurals>
+
+    <string name="palette_dialog_new">New palette</string>
+    <string name="palette_dialog_edit">Edit palette</string>
+    <string name="palette_dialog_copy">Copy palette</string>
+    <string name="palette_name">Name</string>
+    <string name="palette_medium">Medium</string>
+    <string name="palette_create">Create</string>
+    <string name="palette_save">Save</string>
+    <string name="palette_copy_name">%s (copy)</string>
+    <string name="palette_edit">Edit name and medium</string>
+    <string name="palette_delete">Delete palette</string>
+    <string name="palette_delete_confirm">Delete %s and all its paints?</string>
+    <string name="delete">Delete</string>
+    <string name="palette_starter_note">Starter palettes can\'t be changed. Make a copy to add, calibrate or remove paints.</string>
+    <string name="palette_make_copy">Make a copy</string>
+    <string name="palette_needs_white">Add your white paint first. Every other paint is measured against it.</string>
+    <string name="palette_needs_more">Add at least one more paint to start matching colours.</string>
+    <string name="palette_add_paint">Add paint</string>
+    <string name="accuracy_white">White · reference</string>
+    <string name="accuracy_calibrated">Calibrated</string>
+    <string name="accuracy_basic">Basic · no tint sample</string>
+    <string name="accuracy_failed">Tint sample didn\'t fit, using basic</string>
+    <string name="accuracy_waiting">Needs the palette\'s white</string>
+
+    <string name="paint_new">New paint</string>
+    <string name="paint_edit">Edit paint</string>
+    <string name="paint_name">Name</string>
+    <string name="paint_pigment">Pigment code (optional)</string>
+    <string name="paint_pigment_hint">For example PB29</string>
+    <string name="paint_is_white">This is the palette\'s white</string>
+    <string name="paint_is_white_hint">Tint samples of every other paint are mixed with this white.</string>
+    <string name="paint_masstone">Straight from the tube</string>
+    <string name="paint_masstone_hint">Paint a thick, opaque patch straight from the tube and photograph it in even daylight.</string>
+    <string name="paint_tint">Mixed with white (recommended)</string>
+    <string name="paint_tint_hint">Mix the paint with the palette\'s white in the ratio below, paint a thick patch and photograph it in the same light. This measures how strong the paint is.</string>
+    <string name="paint_tint_paint_parts">Paint parts</string>
+    <string name="paint_tint_white_parts">White parts</string>
+    <string name="paint_tint_clear">Remove tint sample</string>
+    <string name="paint_camera">Camera</string>
+    <string name="paint_gallery">Gallery</string>
+    <string name="paint_save">Save paint</string>
+    <string name="paint_delete">Delete paint</string>
 
     <string name="medium_acrylic">Acrylic</string>
     <string name="medium_oil">Oil</string>

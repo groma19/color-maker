@@ -54,7 +54,8 @@ import app.colormaker.ui.components.partsLabel
 
 @Composable
 fun RecipeScreen(viewModel: RecipeViewModel, onBack: () -> Unit) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val loaded by viewModel.state.collectAsStateWithLifecycle()
+    val state = loaded ?: return
     var paintChoice by remember { mutableStateOf<PaintChoice?>(null) }
     var partsEditing by remember { mutableStateOf<EditableIngredient?>(null) }
 

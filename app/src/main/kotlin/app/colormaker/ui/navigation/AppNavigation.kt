@@ -1,8 +1,12 @@
 package app.colormaker.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -11,6 +15,11 @@ import app.colormaker.AppContainer
 import app.colormaker.engine.Ingredient
 import app.colormaker.engine.color.Srgb
 import app.colormaker.ui.home.HomeScreen
+import app.colormaker.ui.home.HomeViewModel
+import app.colormaker.ui.palette.PaintEditorScreen
+import app.colormaker.ui.palette.PaintEditorViewModel
+import app.colormaker.ui.palette.PaletteScreen
+import app.colormaker.ui.palette.PaletteViewModel
 import app.colormaker.ui.photo.CameraScreen
 import app.colormaker.ui.photo.SampleScreen
 import app.colormaker.ui.photo.SampleViewModel
@@ -27,12 +36,16 @@ private object HomeRoute
 @Serializable
 private object PickTargetRoute
 
+/**
+ * Photos are sampled either to find recipes for the colour, or, with [returnColour], to hand the
+ * colour back to the screen that asked for it.
+ */
 @Serializable
-private object CameraRoute
+private data class CameraRoute(val returnColour: Boolean = false)
 
 /** [photoUri] is a gallery photo; without one, the photo just taken with the camera is used. */
 @Serializable
-private data class SampleRoute(val photoUri: String? = null)
+private data class SampleRoute(val photoUri: String? = null, val returnColour: Boolean = false)
 
 @Serializable
 private data class ResultsRoute(val targetArgb: Int)
@@ -47,6 +60,15 @@ private data class RecipeRoute(
     fun ingredients() = paintIds.zip(parts) { id, parts -> Ingredient(id, parts.toDouble()) }
 }
 
+@Serializable
+private data class PaletteRoute(val paletteId: Long)
+
+/** [paintId] 0 adds a new paint; stored paints have positive ids. */
+@Serializable
+private data class PaintEditorRoute(val paletteId: Long, val paintId: Long = 0)
+
+private const val SAMPLED_COLOUR = "sampledColour"
+
 @Composable
 fun AppNavigation(container: AppContainer) {
     val navController = rememberNavController()
@@ -54,24 +76,28 @@ fun AppNavigation(container: AppContainer) {
     NavHost(navController, startDestination = HomeRoute) {
         composable<HomeRoute> {
             HomeScreen(
-                palettes = container.palettes.all(),
+                viewModel = viewModel { HomeViewModel(container.palettes) },
                 onMatchColour = { navController.navigate(PickTargetRoute) },
+                onOpenPalette = { navController.navigate(PaletteRoute(it)) },
             )
         }
         composable<PickTargetRoute> {
             TargetPickerScreen(
                 onBack = navController::popBackStack,
                 onPicked = { navController.navigate(ResultsRoute(it.toArgb())) },
-                onTakePhoto = { navController.navigate(CameraRoute) },
+                onTakePhoto = { navController.navigate(CameraRoute()) },
                 onPhotoChosen = { navController.navigate(SampleRoute(it.toString())) },
             )
         }
-        composable<CameraRoute> {
+        composable<CameraRoute> { entry ->
+            val route = entry.toRoute<CameraRoute>()
             CameraScreen(
                 onBack = navController::popBackStack,
                 onCaptured = { photo ->
                     container.photos.current = photo
-                    navController.navigate(SampleRoute()) { popUpTo<CameraRoute> { inclusive = true } }
+                    navController.navigate(SampleRoute(returnColour = route.returnColour)) {
+                        popUpTo<CameraRoute> { inclusive = true }
+                    }
                 },
             )
         }
@@ -82,7 +108,13 @@ fun AppNavigation(container: AppContainer) {
                     SampleViewModel(route.photoUri?.toUri(), container.photos, container.photoLoader)
                 },
                 onBack = navController::popBackStack,
-                onPicked = { navController.navigate(ResultsRoute(it.toArgb())) },
+                onPicked = { colour ->
+                    if (route.returnColour) {
+                        navController.returnColour(colour)
+                    } else {
+                        navController.navigate(ResultsRoute(colour.toArgb()))
+                    }
+                },
             )
         }
         composable<ResultsRoute> { entry ->
@@ -120,5 +152,40 @@ fun AppNavigation(container: AppContainer) {
                 onBack = navController::popBackStack,
             )
         }
+        composable<PaletteRoute> { entry ->
+            val route = entry.toRoute<PaletteRoute>()
+            PaletteScreen(
+                viewModel = viewModel { PaletteViewModel(route.paletteId, container.palettes) },
+                onBack = navController::popBackStack,
+                onOpenPaint = { paintId -> navController.navigate(PaintEditorRoute(route.paletteId, paintId ?: 0)) },
+                onOpenPalette = { id ->
+                    navController.navigate(PaletteRoute(id)) { popUpTo<PaletteRoute> { inclusive = true } }
+                },
+            )
+        }
+        composable<PaintEditorRoute> { entry ->
+            val route = entry.toRoute<PaintEditorRoute>()
+            val viewModel = viewModel {
+                PaintEditorViewModel(route.paletteId, route.paintId.takeIf { it != 0L }, container.palettes)
+            }
+            val sampled by entry.savedStateHandle.getStateFlow<Int?>(SAMPLED_COLOUR, null).collectAsStateWithLifecycle()
+            LaunchedEffect(sampled) {
+                sampled?.let {
+                    viewModel.applyPhotoColour(Srgb.fromArgb(it))
+                    entry.savedStateHandle[SAMPLED_COLOUR] = null
+                }
+            }
+            PaintEditorScreen(
+                viewModel = viewModel,
+                onBack = navController::popBackStack,
+                onTakePhoto = { navController.navigate(CameraRoute(returnColour = true)) },
+                onPhotoChosen = { navController.navigate(SampleRoute(it.toString(), returnColour = true)) },
+            )
+        }
     }
+}
+
+private fun NavController.returnColour(colour: Srgb) {
+    previousBackStackEntry?.savedStateHandle?.set(SAMPLED_COLOUR, colour.toArgb())
+    popBackStack()
 }
