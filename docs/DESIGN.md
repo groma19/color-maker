@@ -301,7 +301,7 @@ Optical data (K, S curves) is derived from samples and cached, not stored as the
 
 | # | Milestone | Content |
 |---|---|---|
-| M0 | Skeleton | Gradle project, `:engine` and `:app` modules, CI build and tests, licence, README |
+| M0 | Skeleton | Gradle project, `:engine` and `:app` modules, tests, licence, README |
 | M1 | Engine | Colour spaces, ΔE, spectral upsampling, Kubelka–Munk, calibration, solver, rounding, with tests |
 | M2 | MVP | Colour wheel, starter palettes, match setup, results, read-only recipe view |
 | M3 | Editing | Free play / keep-target toggle, locks, swap, add/remove, undo, exact vs rounded |
