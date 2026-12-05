@@ -15,6 +15,10 @@ Colour prediction uses a spectral Kubelka–Munk model written for this project,
 
 See [docs/DESIGN.md](docs/DESIGN.md) for the design.
 
+## Download
+
+Signed release APKs are in [releases/](releases). Download the newest one on an Android phone and open it to install, allowing installs from that source when asked. A newer release installs over an older one and keeps your palettes and recipes.
+
 ## Building
 
 You need [Android Studio](https://developer.android.com/studio), which brings Java and the Android SDK. The app runs on Android 9 or newer.
